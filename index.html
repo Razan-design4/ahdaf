@@ -119,7 +119,7 @@ label.f{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;min-height:40px;font-size:15px}
 .pill.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
-.toast{position:fixed;inset-inline:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:auto;max-width:420px;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:60;text-align:center;font-size:15px;animation:up .2s}
+.toast{pointer-events:none;position:fixed;inset-inline:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;max-width:420px;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:60;text-align:center;font-size:15px;animation:up .2s}
 .note{background:var(--gold-soft);color:var(--text);border-radius:var(--r);padding:10px 14px;font-size:15px;margin-top:10px}
 .hero .note{background:rgba(255,255,255,.12);color:#fff}
 .lock{opacity:.6}
@@ -563,6 +563,8 @@ async function addLink(url){
 }
 // يجمع الحلقات المتفرقة من نفس السلسلة (نفس القناة وبداية العنوان) في سلسلة وحدة
 const progKey=t=>{const k=seriesKey(t)||String(t||'');return k.replace(/[٠-٩\d]+/g,'').replace(/(رمضان|الموسم|موسم|الحلقة|حلقة|الجزء|برنامج)/g,'').replace(/[^\u0621-\u064Aa-z ]/gi,' ').replace(/\s+/g,' ').trim()};
+const chOf=i=>i.channel||(i.video&&i.video.channel)||'';
+const sameProg=it=>{const pk=progKey(it.title);if(pk.length<4)return [];const c=chOf(it);return S.items.filter(i=>i!==it&&progKey(i.title)===pk&&(!c||!chOf(i)||chOf(i)===c))};
 function seriesKey(title){
   let t=(title||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const m=/^(.*?)(?:[\(\[|\-–—:،]|\s)*(?:الحلقة|الدرس|الجزء|حلقة|درس|ح|part|ep)?\s*\(?\d+/i.exec(t);
@@ -703,9 +705,8 @@ function viewToday(){
     <h2>المساء</h2>
     ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
     ${(()=>{const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));if(!l.length)return '';
-      const op=S.listenPick&&S.listenPick.d===new Date().toDateString()?S.listenPick.id:null;
-      return '<h2>وقت الفراغ</h2><div class="list">'+l.map(it=>{const left=videosOf(it).filter(v=>!v.done).length;const o=it.id===op;const u=o&&nextUnit(it);
-        return `<button class="li" data-listen="${it.id}" aria-expanded="${o}"><span class="dot gold">${ic('mic')}</span><span class="grow"><div class="t">${esc(shortName(it.title))}</div><div class="s">باقي ${N(left)}</div></span><span style="display:inline-flex;transition:transform .2s;transform:rotate(${o?-90:0}deg)">${ic('chev')}</span></button>`+(u?`<div class="lsub" style="padding:0 12px 12px">${unitCard(u,'f')}</div>`:'')}).join('')+'</div>'})()}
+      const op=S.listenPick&&S.listenPick.d===new Date().toDateString()?S.listenPick.id:null;const sel=l.find(i=>i.id===op);const u=sel&&nextUnit(sel);
+      return '<h2>وقت الفراغ</h2>'+`<div class="pills" style="margin:0 0 12px">${l.map(i=>`<button class="pill ${i.id===op?'on':''}" data-listen="${i.id}" aria-pressed="${i.id===op}">${esc(shortName(i.title))}</button>`).join('')}</div>`+(u?unitCard(u,'f'):'')})()}
 `;
 }
 function pickSeason(months){
@@ -875,15 +876,20 @@ document.addEventListener('click',async e=>{
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
   if(ds.listen){const d=new Date().toDateString();S.listenPick=(S.listenPick&&S.listenPick.d===d&&S.listenPick.id===ds.listen)?null:{d,id:ds.listen};save();render();return}
-  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);const pk=progKey(it.title);
-    const same=pk.length>=4?S.items.filter(i=>i!==it&&i.topic!==t&&progKey(i.title)===pk):[];
+  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);const same=sameProg(it).filter(i=>i.topic!==t);
     [it,...same].forEach(x=>{x.topic=t;x.active=false;x.confirmed=true;if(t==='season'&&!x.month)x.month=seasonMonth(x.title)});
     save();itemSheet(id);render();toast(same.length?`تم، هي و${N(same.length)} من نفس البرنامج صارت في ${TOPICS[t].name}`:'تم، صارت في '+TOPICS[t].name);return}
   if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
   if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
   if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
   if(ds.confirm){const it=S.items.find(i=>i.id===ds.confirm);if(it){it.confirmed=true;save()}const row=b.closest('[data-row]');if(row){row.style.transition='opacity .2s';row.style.opacity='0';setTimeout(()=>row.remove(),200)}if(document.querySelector('.sheet')&&!S.items.some(i=>!i.confirmed)){closeSheet();render()}return}
-  if('review' in ds){reviewSheet();return}
+  if('review' in ds){reviewEdit=false;reviewSheet();return}
+  if(ds.rok){const it=S.items.find(i=>i.id===ds.rok);if(it){it.confirmed=true;save()}reviewEdit=false;render();reviewSheet();return}
+  if('redit' in ds){reviewEdit=true;reviewSheet();return}
+  if(ds.rlevel){const [id,l]=ds.rlevel.split('|');const it=S.items.find(i=>i.id===id);if(it){it.level=+l;save()}reviewSheet();return}
+  if(ds.rtopic){const [id,t]=ds.rtopic.split('|');const it=S.items.find(i=>i.id===id);if(it){const same=sameProg(it).filter(i=>i.topic!==t);
+    [it,...same].forEach(x=>{x.topic=t;x.active=false;x.confirmed=true;if(t==='season'&&!x.month)x.month=seasonMonth(x.title)});save();toast(same.length?`صارت هي و${N(same.length)} من نفس البرنامج في ${TOPICS[t].name}`:'صارت في '+TOPICS[t].name)}
+    reviewEdit=false;reviewSheet();return}
   if('allok' in ds){S.items.forEach(i=>i.confirmed=true);save();closeSheet();render();toast('تمام 🤍');return}
   if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
     openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
@@ -920,10 +926,24 @@ function confirmRow(it){
    <div class="row wrapf" style="gap:6px;margin-top:6px"><span class="chip">${TOPICS[it.topic].name}</span><span class="chip gold">${LEVELS[it.level]}</span>${it.topic==='season'?`<span class="chip">${MONTHS[it.month||9]}</span>`:''}</div>
    ${levelAdvice(it)}<div class="row" style="margin-top:10px"><button class="btn sm" data-confirm="${it.id}">${ic('check')} صح</button><button class="btn ghost sm" data-item="${it.id}">غيري</button></div></div>`;
 }
+let reviewEdit=false;
 function reviewSheet(){
   const l=S.items.filter(i=>!i.confirmed);
-  openSheet(`<h1 style="font-size:24px">اللي رتبته لك</h1><p class="sub">إذا شي غلط اضغطي "غيري"، والباقي خليه</p><button class="btn block" style="margin-top:12px" data-allok>${ic('check')} كلها صح</button><div class="stack" style="margin-top:12px">${l.map(confirmRow).join('')}</div>`);
+  if(!l.length){closeSheet();render();toast('خلصتي الترتيب 🤍');return}
+  const it=l[0];const ch=it.channel||(it.video&&it.video.channel)||'';
+  const cnt=it.type==='series'?`، ${N((it.videos||[]).length)} حلقة`:'';
+  openSheet(`<div class="row between"><span class="label">${ic('list')} اللي رتبته لك</span><span class="chip">باقي ${N(l.length)}</span></div>
+   <div class="card" style="margin:14px 0 0;padding:18px">
+    <div class="t" style="font-size:20px;font-weight:700;line-height:1.6">${esc(it.title)}</div>
+    <div class="small muted" style="margin-top:4px">${esc(ch)}${cnt}</div>
+    <div class="row wrapf" style="gap:6px;margin-top:12px"><span class="chip">${TOPICS[it.topic].name}</span><span class="chip gold">${LEVELS[it.level]}</span>${it.topic==='season'?`<span class="chip">${MONTHS[it.month||9]}</span>`:''}</div>
+    ${reviewEdit?`<label class="f">الموضوع الصح</label><div class="pills">${Object.keys(TOPICS).filter(k=>k!==it.topic).map(k=>`<button class="pill" data-rtopic="${it.id}|${k}">${TOPICS[k].name}</button>`).join('')}</div>
+      <label class="f">المستوى</label><div class="pills">${[1,2,3].map(v=>`<button class="pill ${v===it.level?'on':''}" data-rlevel="${it.id}|${v}">${LEVELS[v]}</button>`).join('')}</div>`:''}
+   </div>
+   <div class="row" style="margin-top:14px;gap:10px"><button class="btn" style="flex:2;min-height:52px" data-rok="${it.id}">${ic('check')} ${reviewEdit?'تم':'صح'}</button>${reviewEdit?'':`<button class="btn ghost" style="flex:1;min-height:52px" data-redit>غيري</button>`}</div>
+   ${l.length>1?`<button class="btn ghost block sm" style="margin-top:10px" data-allok>${ic('check')} الباقي كله صح</button>`:''}`,'review');
 }
+
 function askFaida(it,v){
   openSheet(`<h1 style="font-size:24px">وش أكثر شي لمسك؟</h1><p class="sub">سطر واحد يكفي، وينحفظ في دفتر فوائدك. (اختياري)</p>
    <label class="f" for="faidaTxt">الفائدة</label><textarea id="faidaTxt" style="direction:rtl;text-align:right;min-height:96px" placeholder="مثلًا: الرحمن رحمته واسعة تشمل الكل"></textarea>
