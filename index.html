@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6F1E7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1A24" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0F1A24">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="أهداف الحياة">
 <title>أهداف الحياة</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <style>
+/* الوضع الليلي دايمًا (طلب رزان) */
 :root{
   --bg:#F6F1E7; --surface:#FFFDF8; --surface-2:#EFE7D7; --line:#E3D9C6;
   --text:#1D2733; --text-2:#5B6573; --text-3:#646D79;
@@ -26,14 +26,16 @@
   --shadow:0 1px 2px rgba(29,39,51,.06),0 4px 16px rgba(29,39,51,.06);
   --font:"IBM Plex Sans Arabic",system-ui,sans-serif; --deco:"Amiri",serif;
 }
-@media (prefers-color-scheme:dark){:root{
+:root{
   --bg:#0F1A24; --surface:#16232F; --surface-2:#1E2E3C; --line:#263949;
   --text:#EEF2F5; --text-2:#B3BEC9; --text-3:#8D99A6;
   --primary:#7FB7C6; --primary-soft:#1F3A47; --on-primary:#0F1A24;
   --gold:#D9B26A; --gold-soft:#3A3122; --gold-bar:#D9B26A;
   --success:#6CC49A; --success-soft:#1C3A2E; --danger:#E07B7B;
   --shadow:0 1px 2px rgba(0,0,0,.3);
-}}
+color-scheme:dark}
+
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.7}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -48,7 +50,7 @@ h3{font-size:17px;margin:0;font-weight:600}
 .muted{color:var(--text-2)} .small{font-size:14px} .tiny{font-size:13px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
 .card.hero{border:none;background:linear-gradient(160deg,var(--primary) 0%,#163B48 100%);color:#fff}
-@media (prefers-color-scheme:dark){.card.hero{background:linear-gradient(160deg,#1F4E5F,#142A35)}}
+.card.hero{background:linear-gradient(160deg,#1F4E5F,#142A35)}
 .card.hero .muted{color:rgba(255,255,255,.78)}
 .label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600;border:none}
