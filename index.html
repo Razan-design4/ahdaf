@@ -494,6 +494,25 @@ async function seedChannels(){
   }
   if(added){render();toast('انضافت قنواتك لوقت الفراغ')}
 }
+
+// مقاطع القنوات الجديدة تنضاف لحالها (كل 6 ساعات)
+async function refreshChannels(force){
+  if(!S.settings.apiKey.trim())return;
+  if(!force&&Date.now()-(S.chSync||0)<6*3600e3)return;
+  let n=0;
+  for(const it of S.items.filter(i=>i.chId&&i.pid)){
+    try{
+      const have=new Set(it.videos.map(v=>v.id));
+      const j=await api('playlistItems',{part:'contentDetails',playlistId:it.pid,maxResults:50});
+      const ids=(j.items||[]).map(x=>x.contentDetails.videoId).filter(id=>!have.has(id));
+      if(!ids.length)continue;
+      const vids=await fetchVideos(ids);
+      const list=ids.map(id=>vids[id]).filter(v=>v&&!isShort(v)).sort((a,b)=>(a.pub||0)-(b.pub||0));
+      list.forEach(v=>it.videos.push({...v,done:false,partsDone:0,note:''}));n+=list.length;
+    }catch(e){}
+  }
+  S.chSync=Date.now();save();if(n)render();
+}
 async function channelSheet(url){
   const p=parseYT(url);
   openSheet(`<h1 style="font-size:24px">أجيب سلاسل القناة…</h1>`);
@@ -937,7 +956,7 @@ async function addMany(text){
   render();
   if(add){history.replaceState(null,'',location.pathname);tab='add';render();document.getElementById('links').value=add;await addMany(add)}
   else if(Date.now()-S.lastSync>30*60*1000)syncInbox(false);
-  seedChannels();
+  seedChannels().then(()=>refreshChannels());
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
