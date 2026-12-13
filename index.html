@@ -495,7 +495,7 @@ function viewToday(){
   return `<header class="top"><div><h1>يومك</h1><p class="sub">${DAYS[d]} ${hijri()}<br>${greg()} م${morningName?` · ${morningName}`:''}</p></div>
     <button class="iconbtn" data-sync aria-label="تحديث">${ic('refresh')}</button></header>
     ${doneToday?`<div class="card" style="padding:14px 18px"><div class="row"><span class="dot gold">${ic('check')}</span><div><b>ما شاء الله، خلصتي ${N(doneToday)} اليوم</b><div class="small muted">كل خطوة صغيرة تقربك 🤍</div></div></div></div>`:''}
-    ${(()=>{const n=S.items.filter(i=>!i.confirmed).length;return n?`<button class="card li" style="margin-bottom:14px" data-review><span class="dot gold">${ic('list')}</span><span class="grow"><div class="t">وصلك ${N(n)} ${n>2&&n<11?'مقاطع':'مقطع'} جديد</div><div class="s">صنفتها لك، تأكدي منها بضغطة</div></span>${ic('chev')}</button>`:''})()}
+    ${(()=>{const n=S.items.filter(i=>!i.confirmed).length;return n?`<button class="card li" style="margin-bottom:14px" data-review><span class="dot gold">${ic('list')}</span><span class="grow"><div class="t">رتبت لك ${N(n)} ${n>2&&n<11?'مقاطع':'مقطع'} جديد</div><div class="s">كلها في أماكنها، شوفيها إذا تبين تصححين شي</div></span>${ic('chev')}</button>`:''})()}
     ${m?unitCard(m,'m'):emptyCard('m',sc.m)}
     ${seasonCard()}
     <h2>المساء</h2>
@@ -653,6 +653,7 @@ document.addEventListener('click',async e=>{
   if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
   if(ds.confirm){const it=S.items.find(i=>i.id===ds.confirm);if(it){it.confirmed=true;save()}const row=b.closest('[data-row]');if(row)row.outerHTML=`<div class="small muted" data-row>${ic('check')} تمام، ${esc(it.title)} في ${TOPICS[it.topic].name}</div>`;if(document.querySelector('.sheet')&&!S.items.some(i=>!i.confirmed)){closeSheet();render()}return}
   if('review' in ds){reviewSheet();return}
+  if('allok' in ds){S.items.forEach(i=>i.confirmed=true);save();closeSheet();render();toast('تمام 🤍');return}
   if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
     openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">${ic('star')} اختار لي من مقاطعي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
   if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
@@ -686,7 +687,7 @@ function confirmRow(it){
 }
 function reviewSheet(){
   const l=S.items.filter(i=>!i.confirmed);
-  openSheet(`<h1 style="font-size:24px">تأكدي من التصنيف</h1><p class="sub">صنفتها لك، قولي لي صح ولا لا</p><div class="stack" style="margin-top:12px">${l.map(confirmRow).join('')}</div>`);
+  openSheet(`<h1 style="font-size:24px">اللي رتبته لك</h1><p class="sub">إذا شي غلط اضغطي "غيري"، والباقي خليه</p><button class="btn block" style="margin-top:12px" data-allok>${ic('check')} كلها صح</button><div class="stack" style="margin-top:12px">${l.map(confirmRow).join('')}</div>`);
 }
 async function addMany(text){
   const out=document.getElementById('addOut');
