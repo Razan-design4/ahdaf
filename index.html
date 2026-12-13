@@ -469,8 +469,18 @@ async function followChannel(chId,cObj){
 const MY_CHANNELS=[
   {handle:'@m.Shawky91'},
   {handle:'@'+decodeURIComponent('%D8%A8%D9%83%D9%8A%D9%84%D8%B4%D9%85%D9%84%D8%A7%D9%86-%D9%876%D8%B0')},
-  {search:'ألا بذكر الله تطمئن القلوب',check:'تاج الذكر',from:'عظمة تاج الذكر'}
+  {search:'ألا بذكر الله تطمئن القلوب',check:'تاج الذكر'}
 ];
+// من وين تبدأ كل قناة (اللي قبله محسوب إنها خلصته)
+const MY_STARTS=['عظمة تاج الذكر','سورة الإخلاص كنز عظيم'];
+function applyStarts(){
+  S.starts=S.starts||{};let ch=false;
+  MY_STARTS.forEach(t=>{if(S.starts[t])return;
+    for(const it of S.items.filter(i=>i.chId)){const k=it.videos.findIndex(v=>(v.title||'').includes(t));
+      if(k<0)continue;it.videos.forEach((v,i)=>{if(i<k&&!v.done){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}});
+      S.starts[t]=1;ch=true;break}});
+  if(ch){save();render()}
+}
 async function seedChannels(){
   if(!S.settings.apiKey.trim())return;
   S.seeded=S.seeded||{};let added=0;
@@ -487,8 +497,6 @@ async function seedChannels(){
       if(!c){S.seeded[n]=1;continue}
       const ex=S.items.find(i=>i.chId===c.id);let it=ex;
       if(!ex){const r=await followChannel(c.id,c);if(r.ok){it=r.it;added++}}
-      if(it&&m.from&&!ex){const k=it.videos.findIndex(v=>(v.title||'').includes(m.from));
-        if(k>0)it.videos.forEach((v,i)=>{if(i<k){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}})}
       S.seeded[n]=1;save();
     }catch(e){}
   }
@@ -956,7 +964,7 @@ async function addMany(text){
   render();
   if(add){history.replaceState(null,'',location.pathname);tab='add';render();document.getElementById('links').value=add;await addMany(add)}
   else if(Date.now()-S.lastSync>30*60*1000)syncInbox(false);
-  seedChannels().then(()=>refreshChannels());
+  seedChannels().then(()=>{applyStarts();return refreshChannels()});
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
