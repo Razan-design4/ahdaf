@@ -171,7 +171,7 @@ const TOPICS={
  tawheed:{name:'التوحيد والعقيدة',sec:'iman',icon:'heart',kw:['توحيد','التوحيد','عقيدة','العقيدة','معرفة الله','الإيمان بالله','الايمان','أركان الإيمان','القدر','الواسطية','الطحاوية']},
  quran:{name:'القرآن',sec:'iman',icon:'book',kw:['تدبر','تفسير','سورة','القرآن','القران','آية','ايات','آيات','جزء عم','تلاوة']},
  salah:{name:'الصلاة والأذكار',sec:'iman',icon:'sun',kw:['الصلاة','صلاة','الخشوع','الوضوء','أذكار','اذكار','الذكر','الدعاء','دعاء','الصيام','الزكاة','العبادة','عبادات','قيام الليل']},
- seerah:{name:'السيرة والقصص',sec:'iman',icon:'book',kw:['السيرة','سيرة','النبي','الرسول','صلى الله عليه وسلم','قصص الأنبياء','قصة نبي','الأنبياء','الصحابة','صحابي','الصحابي','أبو بكر','عمر بن الخطاب','عثمان','علي بن أبي طالب','خديجة','عائشة','يوسف عليه','موسى عليه','إبراهيم عليه','نوح']},
+ seerah:{name:'السيرة والقصص',sec:'iman',icon:'book',kw:['السيرة النبوية','سيرة النبي','السيرة','سيرة','النبي','الرسول','صلى الله عليه وسلم','قصص الأنبياء','قصة نبي','الأنبياء','الصحابة','صحابي','الصحابي','أبو بكر','عمر بن الخطاب','عثمان','علي بن أبي طالب','خديجة','عائشة','يوسف عليه','موسى عليه','إبراهيم عليه','نوح']},
  raqaiq:{name:'رقائق وتزكية',sec:'iman',icon:'heart',kw:['مدارج السالكين','رقائق','تزكية','القلب','القلوب','أعمال القلوب','السير إلى الله','الإخلاص','التوبة']},
  podcast:{name:'بودكاست ديني',sec:'iman',icon:'mic',kw:['بودكاست','podcast','بودكاست ديني','حلقة بودكاست']},
  season:{name:'مواسم ورمضان',sec:'iman',icon:'moon',kw:['رجب','شعبان','رمضان','الاستعداد لرمضان','استقبال رمضان','قبل رمضان','الأشهر الحرم','العشر الأواخر','ليلة القدر','ذي الحجة','ذو الحجة','عرفة','عاشوراء','محرم','العيد']},
@@ -179,7 +179,7 @@ const TOPICS={
  poetry:{name:'شعر',sec:'joy',icon:'pen',kw:['شعر','قصيدة','ديوان','شاعر','الشاعر','أبيات','المتنبي','نزار']},
  history:{name:'تاريخ وقصص',sec:'joy',icon:'book',kw:['تاريخ','التاريخ','قصة','قصص','حضارة','الدولة','الأندلس','العثمانية','العباسية','الأموية','حرب','معركة']},
  sports:{name:'رياضة',sec:'joy',icon:'heart',kw:['رياضة','تمارين','تمرين','لياقة','مشي','يوغا','workout','بيلاتس','تمدد']},
- travel:{name:'سفر وثقافات',sec:'joy',icon:'eye',kw:['سفر','رحلة','رحلتي','السياحة','سياحة','ثقافة','ثقافات','دولة','بلاد','اليابان','تركيا','المغرب','travel','vlog']},
+ travel:{name:'سفر وثقافات',sec:'joy',icon:'eye',kw:['سفر','رحلتي إلى','رحلتي الى','السياحة','سياحة','ثقافة','ثقافات','دولة','بلاد','اليابان','تركيا','المغرب','travel','vlog']},
  free:{name:'منوع',sec:'joy',icon:'star',kw:[]}
 };
 // keyword priority: more specific topics first
@@ -248,6 +248,8 @@ function season(){
 }
 
 /* ============ تصنيف تلقائي ============ */
+// العنوان أول: إذا العنوان واضح ناخذ منه، وإلا نشوف الوصف والباقي
+function guessBy(title,rest){const a=guessTopic(title);return a!=='free'?a:guessTopic(title+' '+rest)}
 function guessTopic(text){
   const t=(text||'').toLowerCase();
   if(t.includes('الكهف'))return 'kahf';
@@ -441,7 +443,7 @@ async function addLink(url){
     if(!S.settings.apiKey)return {ok:false,msg:'القوائم تحتاج "مفتاح يوتيوب" من الإعدادات'};
     const pl=await fetchPlaylist(p.id);
     const text=pl.title+' '+pl.desc+' '+pl.channel+' '+pl.videos.slice(0,5).map(v=>v.title).join(' ');
-    const it={id:uid(),type:'series',pid:p.id,title:pl.title,channel:pl.channel,topic:guessTopic(text),level:guessLevel(text,pl.videos.length),added:Date.now(),videos:pl.videos.map(v=>({...v,done:false,partsDone:0,note:''}))};
+    const it={id:uid(),type:'series',pid:p.id,title:pl.title,channel:pl.channel,topic:guessBy(pl.title,text),level:guessLevel(text,pl.videos.length),added:Date.now(),videos:pl.videos.map(v=>({...v,done:false,partsDone:0,note:''}))};
     if(it.topic==='season')it.month=seasonMonth(text);
     S.items.push(it);save();return {ok:true,it};
   }
@@ -449,7 +451,7 @@ async function addLink(url){
   const v=S.settings.apiKey?(await fetchVideos([p.id]))[p.id]:await videoNoKey(p.id);
   if(!v)return {ok:false,msg:'ما لقيت المقطع، يمكن محذوف أو خاص'};
   const text=v.title+' '+v.channel+' '+(v.desc||'').slice(0,400);
-  let topic=guessTopic(text);
+  let topic=guessBy(v.title,text);
   if(v.duration>=50*60&&topic!=='kahf'&&TOPICS[topic].sec==='iman'&&/بودكاست|podcast|حلقة|لقاء|حوار/i.test(text))topic='podcast';
   const it={id:uid(),type:'video',title:v.title,channel:v.channel,topic,level:guessLevel(text),added:Date.now(),video:{...v,done:false,partsDone:0,note:''}};
   if(topic==='season')it.month=seasonMonth(text);
