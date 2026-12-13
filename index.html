@@ -197,6 +197,7 @@ const SCHEDULE={
 };
 const LEVELS={1:'مستوى ١ · أساسيات',2:'مستوى ٢ · متوسط',3:'مستوى ٣ · تعمق'};
 const FOUNDATION=['asma','tawheed','quran','salah','seerah'];
+const SINGLE_EVERY=3;
 const PART_MIN=25*60, LONG_SEC=35*60, MORNING_SHORT=20*60;
 
 /* ============ تخزين ============ */
@@ -370,9 +371,13 @@ function pickFor(topics,preferShort){
   topics=topics.flatMap(t=>t==='@joy'?joyRotated():[t]);
   for(const tp of topics){
     const a=activeSeries(tp);
-    if(a&&!lockedFor(a))return nextUnit(a);
     let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)).sort((x,y)=>(stageOf(x)-stageOf(y))||x.added-y.added);
     if(preferShort){const sh=singles.filter(i=>(i.video.duration||0)<=MORNING_SHORT||(i.video.partsDone||0)>0);if(sh.length)singles=sh}
+    // بعد كل ٣ حلقات من السلسلة، يطلع لك مقطع مفرد من نفس الموضوع
+    const started=singles.find(i=>(i.video.partsDone||0)>0);
+    if(started)return nextUnit(started);
+    const since=(S.since||{})[tp]||0;
+    if(a&&!lockedFor(a)){if(singles.length&&since>=SINGLE_EVERY)return nextUnit(singles[0]);return nextUnit(a)}
     if(singles.length)return nextUnit(singles[0]);
   }
   return null;
@@ -494,6 +499,7 @@ function unitCard(u,kind){
     ${part.title?`<div class="small">${esc(part.title)}</div>`:''}</div>`:'';
   return `<div class="card ${hero?'hero':''}">
     <div class="row between wrapf"><span class="label">${ic(SLOT[kind][0])} ${SLOT[kind][1]}</span><span class="row" style="gap:6px"><span class="chip">${esc(TOPICS[it.topic].name)}</span><span class="chip gold">${LEVELS[it.level]}</span></span></div>
+    ${!ser&&topicItems(it.topic).some(i=>i.type==='series'&&!itemDone(i))?`<div class="tiny" style="margin-top:8px;opacity:.85">${ic('video')} مقطع مفرد اليوم، وترجعين لسلسلتك المرة الجاية</div>`:''}
     <div class="title-lg">${esc(v.title)}</div>
     <div class="muted small">${esc(v.channel||'')}${v.duration?` · ${fmtDur(v.duration)}`:''}${ser?` · حلقة ${N(u.idx+1)} من ${N(p.eps)}`:''}</div>
     ${partTxt}
@@ -671,7 +677,7 @@ document.addEventListener('click',async e=>{
   if(ds.go){closeSheet();go(ds.go);return}
   if('sync' in ds){toast('أحدّث…');await syncInbox(true);return}
   if(ds.more){td().more.push(ds.more);save();render();return}
-  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const kind=ds.done.split('|')[2];if(kind){const t=td();t.done.push(kind);t.more=t.more.filter(k=>k!==kind)}const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;v.partAt=Date.now();if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
+  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const kind=ds.done.split('|')[2];if(kind){const t=td();t.done.push(kind);t.more=t.more.filter(k=>k!==kind)}const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;v.partAt=Date.now();if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now();S.since=S.since||{};S.since[it.topic]=it.type==='series'?(S.since[it.topic]||0)+1:0}
     S.doneLog.push(Date.now());S.doneLog=S.doneLog.slice(-200);
     if(itemDone(it)){it.active=false;toast('ما شاء الله! خلصتيها كاملة 🎉')}else toast(v.done?'أحسنتِ ✓':'تمام، الجزء الجاي جاهز لك');
     save();render();return}
