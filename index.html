@@ -267,7 +267,9 @@ function seasonMonth(t){
 const MONTHS={7:'رجب',8:'شعبان',9:'رمضان',12:'ذو الحجة',1:'محرم'};
 // تدرج القصص: الأنبياء ثم السيرة ثم الصحابة
 function storyStage(t){t=t||'';if(/الأنبياء|الانبياء|نبي الله|عليه السلام|آدم|نوح|إبراهيم|موسى|عيسى|يوسف/.test(t))return 1;if(/الصحابة|صحابي|الصحابي|رضي الله|الخلفاء|أبو بكر|عمر بن|عثمان|خديجة|عائشة/.test(t))return 3;return 2}
-const stageOf=i=>i.topic==='seerah'?(i.stage||storyStage(i.title)):0;
+// إذا خلصتي سلسلة من مرحلة، أي شي جديد من نفس المرحلة يروح آخر الطابور، عشان توصلين للسيرة
+const rawStage=i=>i.stage||storyStage(i.title);
+const stageOf=i=>{if(i.topic!=='seerah')return 0;const st=rawStage(i);const doneSt=S.items.some(x=>x!==i&&x.topic==='seerah'&&x.type==='series'&&itemDone(x)&&rawStage(x)===st);return doneSt?st+3:st};
 function guessLevel(text,count){
   const t=text||'';
   if(/مدارج|زاد المعاد|شرح كتاب|متن|الواسطية|الطحاوية|إحياء|الفوائد لابن القيم|تعمق|متقدم/.test(t))return 3;
