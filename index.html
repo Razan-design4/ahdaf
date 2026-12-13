@@ -209,7 +209,9 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s}catch(e){}
   return {items:[],settings:{apiKey:'',inbox:''},lastSync:0,doneLog:[]};
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const slimDesc=d=>{d=String(d||'');if(d.length<=300)return d;const ts=d.split('\n').filter(l=>/\d{1,2}:\d{2}/.test(l)).join('\n').slice(0,2500);return d.slice(0,200)+(ts?'\n'+ts:'')};
+function compact(){(S.items||[]).forEach(it=>{(it.videos||[]).forEach(v=>{if(v.desc&&v.desc.length>300)v.desc=slimDesc(v.desc);delete v.thumb});if(it.video&&it.video.desc&&it.video.desc.length>300)it.video.desc=slimDesc(it.video.desc);if(it.desc&&it.desc.length>300)it.desc=slimDesc(it.desc)})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){compact();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e2){(S.items||[]).forEach(it=>{if(it.topic==='listen')(it.videos||[]).forEach(v=>{delete v.desc})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e3){toast('الذاكرة مليانة')}}}}
 function mergeCustom(){(S.custom||[]).forEach(c=>{TOPICS[c.id]={name:c.name,sec:'joy',icon:'star',kw:c.kw||[]}})}
 mergeCustom();
 // المساء: اختيارها هي لكل يوم، وإلا التطبيق يختار
@@ -421,7 +423,7 @@ async function fetchVideos(ids){
   const out={};
   for(let i=0;i<ids.length;i+=50){
     const j=await api('videos',{part:'snippet,contentDetails',id:ids.slice(i,i+50).join(','),maxResults:50});
-    j.items.forEach(x=>out[x.id]={id:x.id,title:x.snippet.title,channel:x.snippet.channelTitle,desc:x.snippet.description,duration:isoDur(x.contentDetails.duration),pub:Date.parse(x.snippet.publishedAt)||0});
+    j.items.forEach(x=>out[x.id]={id:x.id,title:x.snippet.title,channel:x.snippet.channelTitle,desc:slimDesc(x.snippet.description),duration:isoDur(x.contentDetails.duration),pub:Date.parse(x.snippet.publishedAt)||0});
   }
   return out;
 }
@@ -991,6 +993,7 @@ async function addMany(text){
 (async function init(){
   const q=new URLSearchParams(location.search);
   const add=q.get('add');
+  try{compact();save()}catch(e){}
   (function migrate(){let ch=false;
     S.items.forEach(it=>{const before=JSON.stringify((it.videos||[]).map(v=>v.id));cleanSeries(it);if(before!==JSON.stringify((it.videos||[]).map(v=>v.id)))ch=true;
       if(it.topic==='season'&&guessTopic(it.title)!=='season'){it.topic=guessBy(it.title,'');if(it.topic==='season')it.topic='free';it.confirmed=false;it.active=false;ch=true}});
