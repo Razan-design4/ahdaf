@@ -177,15 +177,16 @@ const KW_ORDER=['season','kahf','raqaiq','podcast','asma','seerah','salah','tawh
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 // slot: list of topics, first non-empty wins
 const SCHEDULE={
- 0:{m:['asma','tawheed'],e:['poetry']},
- 1:{m:['quran'],e:['history']},
- 2:{m:['salah'],e:['sports']},
- 3:{m:['seerah'],e:['travel']},
- 4:{m:['quran'],e:['free','travel','poetry','history']},
- 5:{m:['kahf'],e:['free','travel','poetry']},
- 6:{m:['podcast'],e:['raqaiq']}
+ 0:{m:['asma','tawheed'],e:['@joy']},
+ 1:{m:['quran'],e:['@joy']},
+ 2:{m:['salah'],e:['@joy']},
+ 3:{m:['seerah'],e:['@joy']},
+ 4:{m:['quran'],e:['@joy']},
+ 5:{m:['kahf'],e:['@joy']},
+ 6:{m:['podcast'],e:['raqaiq','@joy']}
 };
 const LEVELS={1:'مستوى ١ · أساسيات',2:'مستوى ٢ · متوسط',3:'مستوى ٣ · تعمق'};
+const FOUNDATION=['asma','tawheed','quran','salah','seerah'];
 const PART_MIN=25*60, LONG_SEC=35*60, MORNING_SHORT=20*60;
 
 /* ============ تخزين ============ */
@@ -196,6 +197,10 @@ function load(){
   return {items:[],settings:{apiKey:'',inbox:''},lastSync:0,doneLog:[]};
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function mergeCustom(){(S.custom||[]).forEach(c=>{TOPICS[c.id]={name:c.name,sec:'joy',icon:'star',kw:c.kw||[]}})}
+mergeCustom();
+// المساء: اختيارها هي لكل يوم، وإلا التطبيق يختار
+function eveningOf(d){const c=(S.evening||{})[d];if(c&&TOPICS[c])return [c,'@joy'];return SCHEDULE[d].e}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 
 /* ============ أدوات ============ */
@@ -240,6 +245,15 @@ function guessTopic(text){
   }
   return best||'free';
 }
+function seasonMonth(t){
+  t=t||'';
+  if(/شعبان|استعداد لرمضان|الاستعداد لرمضان|استقبال رمضان|قبل رمضان|نستعد لرمضان|تستعد/.test(t))return 8;
+  if(/رجب|الأشهر الحرم/.test(t))return 7;
+  if(/ذي الحجة|ذو الحجة|عرفة|الحج|الأضحى/.test(t))return 12;
+  if(/عاشوراء|محرم/.test(t))return 1;
+  return 9;
+}
+const MONTHS={7:'رجب',8:'شعبان',9:'رمضان',12:'ذو الحجة',1:'محرم'};
 function guessLevel(text,count){
   const t=text||'';
   if(/مدارج|زاد المعاد|شرح كتاب|متن|الواسطية|الطحاوية|إحياء|الفوائد لابن القيم|تعمق|متقدم/.test(t))return 3;
@@ -293,7 +307,9 @@ function itemProgress(it){
   return {tot,dn,pct:tot?dn/tot:0,eps:vs.length,epsDone:vs.filter(vDone).length};
 }
 const itemDone=it=>videosOf(it).every(vDone);
-function slotsPerWeek(topic){let n=0;for(const d in SCHEDULE){if(SCHEDULE[d].m.includes(topic)||SCHEDULE[d].e[0]===topic)n++}return Math.max(1,n)}
+function joyTopics(){return Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy'&&topicItems(t).some(i=>!itemDone(i)))}
+function joyRotated(){const l=joyTopics();if(!l.length)return l;const k=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%l.length;return l.slice(k).concat(l.slice(0,k))}
+function slotsPerWeek(topic){if(TOPICS[topic]&&TOPICS[topic].sec==='joy'){const fixed=Object.values(S.evening||{}).filter(x=>x===topic).length;return Math.max(1,fixed||Math.floor(6/Math.max(1,joyTopics().length)))}let n=0;for(const d in SCHEDULE){if(SCHEDULE[d].m.includes(topic)||SCHEDULE[d].e[0]===topic)n++}return Math.max(1,n)}
 function eta(it){
   const p=itemProgress(it);const left=p.tot-p.dn;if(left<=0)return '';
   const weeks=Math.ceil(left/slotsPerWeek(it.topic));
@@ -315,9 +331,11 @@ function activeSeries(topic){
   return a||null;
 }
 function lockedFor(it){
-  if(it.type!=='series'||it.level<3||it.forceOpen)return false;
-  const lower=topicItems(it.topic).filter(i=>i!==it&&i.level<it.level);
-  return lower.some(i=>!itemDone(i));
+  if(it.type!=='series'||it.level<2||it.forceOpen||!FOUNDATION.includes(it.topic))return false;
+  const others=topicItems(it.topic).filter(i=>i!==it);
+  if(others.some(i=>i.level<it.level&&!itemDone(i)))return true;
+  if(it.level===3&&!others.some(i=>i.level<3&&itemDone(i)))return true;
+  return false;
 }
 function nextUnit(it){
   const vs=videosOf(it);
@@ -326,6 +344,7 @@ function nextUnit(it){
   return {it,v,idx,parts,pi,part:parts[pi]};
 }
 function pickFor(topics,preferShort){
+  topics=topics.flatMap(t=>t==='@joy'?joyRotated():[t]);
   for(const tp of topics){
     const a=activeSeries(tp);
     if(a&&!lockedFor(a))return nextUnit(a);
@@ -394,6 +413,7 @@ async function addLink(url){
     const pl=await fetchPlaylist(p.id);
     const text=pl.title+' '+pl.desc+' '+pl.channel+' '+pl.videos.slice(0,5).map(v=>v.title).join(' ');
     const it={id:uid(),type:'series',pid:p.id,title:pl.title,channel:pl.channel,topic:guessTopic(text),level:guessLevel(text,pl.videos.length),added:Date.now(),videos:pl.videos.map(v=>({...v,done:false,partsDone:0,note:''}))};
+    if(it.topic==='season')it.month=seasonMonth(text);
     S.items.push(it);save();return {ok:true,it};
   }
   if(S.items.some(i=>i.type==='video'&&i.video.id===p.id))return {ok:false,msg:'هذا المقطع موجود من قبل'};
@@ -403,6 +423,7 @@ async function addLink(url){
   let topic=guessTopic(text);
   if(v.duration>=50*60&&topic!=='kahf'&&TOPICS[topic].sec==='iman'&&/بودكاست|podcast|حلقة|لقاء|حوار/i.test(text))topic='podcast';
   const it={id:uid(),type:'video',title:v.title,channel:v.channel,topic,level:guessLevel(text),added:Date.now(),video:{...v,done:false,partsDone:0,note:''}};
+  if(topic==='season')it.month=seasonMonth(text);
   S.items.push(it);save();return {ok:true,it};
 }
 async function syncInbox(manual){
@@ -443,7 +464,7 @@ function unitCard(u,kind){
     <div>ابدئي من <b dir="ltr">${fmtClock(part.from)}</b> ووقفي عند <b dir="ltr">${fmtClock(part.to)}</b></div>
     ${part.title?`<div class="small">${esc(part.title)}</div>`:''}</div>`:'';
   return `<div class="card ${hero?'hero':''}">
-    <div class="row between wrapf"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span><span class="chip">${esc(TOPICS[it.topic].name)}</span></div>
+    <div class="row between wrapf"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span><span class="row" style="gap:6px"><span class="chip">${esc(TOPICS[it.topic].name)}</span><span class="chip gold">${LEVELS[it.level]}</span></span></div>
     <div class="title-lg">${esc(v.title)}</div>
     <div class="muted small">${esc(v.channel||'')}${v.duration?` · ${fmtDur(v.duration)}`:''}${ser?` · حلقة ${N(u.idx+1)} من ${N(p.eps)}`:''}</div>
     ${partTxt}
@@ -458,34 +479,53 @@ function unitCard(u,kind){
 }
 function emptyCard(kind,topics){
   const hero=kind==='m';
-  const names=topics.map(t=>TOPICS[t].name).join(' أو ');
+  const joy=topics[0]==='@joy';
+  const names=joy?'مقطع من اختيارك':topics.map(t=>TOPICS[t].name).join(' أو ');
   return `<div class="card ${hero?'hero':''}"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span>
     <div class="title-lg">${esc(names)}</div>
-    <p class="muted small" style="margin:0 0 12px">ما عندك شي هنا للحين. أضيفي قائمة تشغيل أو مقطع لهالموضوع وأنا أرتبه لك.</p>
+    <p class="muted small" style="margin:0 0 12px">${joy?'أضيفي مقاطع تحبينها (سفر، شعر، تاريخ، أي شي)، وأنا أختار لك منها كل مساء.':'ما عندك شي هنا للحين. أضيفي قائمة تشغيل أو مقطع لهالموضوع وأنا أرتبه لك.'}</p>
     <button class="btn ${hero?'light':''} sm" data-go="add">${ic('plus')} أضيفي</button></div>`;
 }
 function viewToday(){
   const d=new Date().getDay(),sc=SCHEDULE[d];
-  const m=pickFor(sc.m,true),e=pickFor(sc.e,false);
+  const ev=eveningOf(d);
+  const m=pickFor(sc.m,true),e=pickFor(ev,false);
   const doneToday=S.doneLog.filter(x=>new Date(x).toDateString()===new Date().toDateString()).length;
   const morningName=d===5?'يوم الجمعة 🤍':d===6?'يوم السبت، خفيف':'';
   return `<header class="top"><div><h1>يومك</h1><p class="sub">${DAYS[d]} ${hijri()}<br>${greg()} م${morningName?` · ${morningName}`:''}</p></div>
     <button class="iconbtn" data-sync aria-label="تحديث">${ic('refresh')}</button></header>
     ${doneToday?`<div class="card" style="padding:14px 18px"><div class="row"><span class="dot gold">${ic('check')}</span><div><b>ما شاء الله، خلصتي ${N(doneToday)} اليوم</b><div class="small muted">كل خطوة صغيرة تقربك 🤍</div></div></div></div>`:''}
+    ${(()=>{const n=S.items.filter(i=>!i.confirmed).length;return n?`<button class="card li" style="margin-bottom:14px" data-review><span class="dot gold">${ic('list')}</span><span class="grow"><div class="t">وصلك ${N(n)} ${n>2&&n<11?'مقاطع':'مقطع'} جديد</div><div class="s">صنفتها لك، تأكدي منها بضغطة</div></span>${ic('chev')}</button>`:''})()}
     ${m?unitCard(m,'m'):emptyCard('m',sc.m)}
     ${seasonCard()}
     <h2>المساء</h2>
-    ${e?unitCard(e,'e'):emptyCard('e',sc.e.slice(0,1))}
+    ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
     <p class="tiny muted" style="text-align:center;margin-top:20px">إذا فاتك يوم عادي، نكمل من وين وقفتي بدون ما يتراكم شي.</p>`;
 }
+function pickSeason(months){
+  const its=S.items.filter(i=>i.topic==='season'&&months.includes(i.month||9)&&!itemDone(i)).sort((x,y)=>(y.active?1:0)-(x.active?1:0)||x.added-y.added);
+  return its.length?nextUnit(its[0]):null;
+}
 function seasonCard(){
-  const se=season();if(!se)return '';
-  const u=pickFor(['season'],false);
-  return `<div class="card" style="border-color:var(--gold)"><div class="row between wrapf"><span class="label" style="color:var(--gold)">${ic('moon')} ${se.title}</span></div>
+  const h=hParts();const se=season();
+  let alert='';
+  if(h.m===7){const n=daysUntil(8);if(n<=7)alert=`قرّب شعبان، بعد ${N(n)} أيام نبدأ الاستعداد لرمضان إن شاء الله`}
+  if(h.m===8&&h.d<=3)alert='دخل شعبان! هذا وقت الاستعداد لرمضان، قلبيًا ومعنويًا 🤍';
+  if(!se)return '';
+  const months=h.m===8?[8,7]:[h.m];
+  const u=pickSeason(months);
+  const waiting=h.m===7?S.items.filter(i=>i.topic==='season'&&i.month===8&&!itemDone(i)).length:0;
+  let body='';
+  if(u)body=`<div class="li" style="padding:12px 0 0;min-height:0"><span class="grow"><div class="t">${esc(u.v.title)}</div><div class="s">${esc(u.v.channel||'')}${u.v.duration?' · '+fmtDur(u.v.duration):''} · اختياري</div></span>
+      <a class="iconbtn" href="${ytLink(u.v.id,u.part.from)}" target="_blank" rel="noopener" aria-label="افتحي">${ic('play')}</a><button class="iconbtn" data-done="${u.it.id}|${u.v.id}" aria-label="خلصت">${ic('check')}</button></div>`;
+  else if(h.m===8)body=`<p class="small" style="margin:10px 0 0">أنصحك تضيفين مقاطع عن الاستعداد لرمضان، وأطلعها لك هنا كل يوم. <button class="btn ghost sm" data-go="add" style="margin-top:6px">${ic('plus')} أضيفي</button></p>`;
+  if(waiting)body+=`<p class="small muted" style="margin:10px 0 0">${ic('clock')} عندك ${N(waiting)} ${waiting>2&&waiting<11?'مقاطع':'مقطع'} عن الاستعداد لرمضان، شايلتها لك لين يدخل شعبان إن شاء الله.</p>`;
+  else if(h.m===7&&!u)body+=`<p class="small muted" style="margin:10px 0 0">أي مقطع تضيفينه عن شعبان أو الاستعداد لرمضان، أشيله لك وأطلعه في وقته.</p>`;
+  return `<div class="card" style="border-color:var(--gold)">
+    ${alert?`<div class="note" style="margin:0 0 12px">${ic('star')} ${alert}</div>`:''}
+    <span class="label" style="color:var(--gold)">${ic('moon')} ${se.title}</span>
     <div class="small muted" style="margin:4px 0 8px">${se.sub}</div><div class="bar"><i style="width:${se.pct*100}%"></i></div>
-    ${u?`<div class="li" style="padding:12px 0 0;min-height:0"><span class="grow"><div class="t">${esc(u.v.title)}</div><div class="s">${esc(u.v.channel||'')}${u.v.duration?' · '+fmtDur(u.v.duration):''} · اختياري</div></span>
-      <a class="iconbtn" href="${ytLink(u.v.id,u.part.from)}" target="_blank" rel="noopener" aria-label="افتحي">${ic('play')}</a><button class="iconbtn" data-done="${u.it.id}|${u.v.id}" aria-label="خلصت">${ic('check')}</button></div>`
-     :`<p class="small" style="margin:10px 0 0">أضيفي مقاطع عن رجب وشعبان ورمضان، وتطلع لك هنا كإضافة خفيفة. <button class="btn ghost sm" data-go="add" style="margin-top:6px">${ic('plus')} أضيفي</button></p>`}
+    ${body}
   </div>`;
 }
 function viewTopics(){
@@ -535,6 +575,8 @@ function itemSheet(itemId){
   if(lk)h+=`<div class="note">${ic('lock')} هذي أعمق شوي، تنفتح لك بعد ما تخلصين اللي قبلها في نفس الموضوع. <button class="btn ghost sm" style="margin-top:8px" data-force="${it.id}">أبي أبدأ فيها الحين</button></div>`;
   h+=`<div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${N(Math.round(p.pct*100))}٪ ${eta(it)?'· '+eta(it):''}</div>`;
   h+=`<label class="f">الموضوع</label><div class="pills">${Object.keys(TOPICS).map(k=>`<button class="pill ${k===it.topic?'on':''}" data-settopic="${it.id}|${k}">${TOPICS[k].name}</button>`).join('')}</div>`;
+  h+=`<button class="pill" style="margin-top:8px" data-newtopic="${it.id}">${ic('plus')} موضوع جديد</button>`;
+  if(it.topic==='season')h+=`<label class="f">متى يطلع لك؟</label><div class="pills">${[7,8,9,12,1].map(m=>`<button class="pill ${(it.month||9)===m?'on':''}" data-setmonth="${it.id}|${m}">${MONTHS[m]}</button>`).join('')}</div>`;
   h+=`<label class="f">المستوى</label><div class="pills">${[1,2,3].map(l=>`<button class="pill ${l===it.level?'on':''}" data-setlevel="${it.id}|${l}">${LEVELS[l]}</button>`).join('')}</div>`;
   if(it.type==='series'&&!it.active&&!itemDone(it)&&!lk)h+=`<button class="btn block" style="margin-top:16px" data-activate="${it.id}">${ic('play')} خليها اللي أمشي عليها الحين</button>`;
   if(it.type==='series')h+=`<h2>الحلقات</h2><div class="list">${vs.map((v,i)=>`<div class="li"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${fmtDur(v.duration)}${partsOf(v).length>1?` · ${N(partsOf(v).length)} أجزاء`:''}${v.note?` · ${esc(v.note)}`:''}</div></span><button class="iconbtn" data-toggle="${it.id}|${v.id}" aria-label="${v.done?'رجعيها':'خلصتها'}">${ic(v.done?'refresh':'check')}</button></div>`).join('')}</div>`;
@@ -556,10 +598,10 @@ function viewAdd(){
 function viewWeek(){
   const d=new Date().getDay();
   const order=[6,0,1,2,3,4,5];
-  const nm=l=>l.length>1&&l[0]==='free'?'حر، اللي تحبينه':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
-  return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري للمتعة</p></div></header>
+  const nm=l=>l[0]==='@joy'?'يختار لك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
+  return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري. اضغطي على أي مساء وغيريه 🤍</p></div></header>
   <div class="card" style="padding:6px 8px"><table class="table"><thead><tr><th>اليوم</th><th>${ic('sun')} الصبح</th><th>${ic('moon')} المساء</th></tr></thead><tbody>
-  ${order.map(i=>`<tr class="${i===d?'today':''}"><td>${DAYS[i]}</td><td>${nm(SCHEDULE[i].m)}</td><td class="muted">${nm(SCHEDULE[i].e)}</td></tr>`).join('')}
+  ${order.map(i=>`<tr class="${i===d?'today':''}"><td>${DAYS[i]}</td><td>${nm(SCHEDULE[i].m)}</td><td><button class="pill" style="min-height:36px;padding:4px 12px;font-size:14px" data-eve="${i}">${nm(eveningOf(i))} ${ic('pen')}</button></td></tr>`).join('')}
   </tbody></table></div>
   <div class="card small"><b>القاعدة الذهبية 🤍</b><br>شي واحد أساسي باليوم بس. المساء إذا فضيتي. وإذا فاتك يوم، ما يتراكم عليك شي.</div>`;
 }
@@ -605,7 +647,15 @@ document.addEventListener('click',async e=>{
   if(ds.savenote){const {v}=findV(ds.savenote);v.note=document.getElementById('noteTxt').value.trim();save();closeSheet();render();toast('انحفظت');return}
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
-  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;save();itemSheet(id);render();return}
+  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;it.confirmed=true;if(t==='season'&&!it.month)it.month=seasonMonth(it.title);save();itemSheet(id);render();return}
+  if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
+  if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
+  if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
+  if(ds.confirm){const it=S.items.find(i=>i.id===ds.confirm);if(it){it.confirmed=true;save()}const row=b.closest('[data-row]');if(row)row.outerHTML=`<div class="small muted" data-row>${ic('check')} تمام، ${esc(it.title)} في ${TOPICS[it.topic].name}</div>`;if(document.querySelector('.sheet')&&!S.items.some(i=>!i.confirmed)){closeSheet();render()}return}
+  if('review' in ds){reviewSheet();return}
+  if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
+    openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">${ic('star')} اختار لي من مقاطعي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
+  if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
   if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
   if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
   if(ds.force){const it=S.items.find(i=>i.id===ds.force);it.forceOpen=true;topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();return}
@@ -619,6 +669,25 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.items)throw 0;S=d;save();render();toast('رجعت النسخة')}).catch(()=>toast('الملف مو صحيح'))}
 });
+function levelAdvice(it){
+  if(it.level<2||!FOUNDATION.includes(it.topic))return '';
+  const basics=topicItems(it.topic).filter(i=>i!==it&&i.level===1);
+  const q=encodeURIComponent(TOPICS[it.topic].name.split('،')[0]+' للمبتدئين');
+  if(basics.some(itemDone))return '';
+  if(basics.length)return `<div class="note small">${ic('lock')} هذي أعمق شوي، خليتها بعدين في الطابور. خلصي اللي عندك من المستوى ١ أول وتنفتح لك.</div>`;
+  if(it.level===2)return `<div class="note small">${ic('star')} هذي ${LEVELS[2]}. ما عندك أساسيات في ${TOPICS[it.topic].name} للحين، فأنصحك تبدين بقائمة للمبتدئين، وإذا حسيتي إنها مناسبة لك كملي فيها عادي. <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">دوري في يوتيوب</a></div>`;
+  return `<div class="note small">${ic('lock')} هذي أعمق شوي (${LEVELS[it.level]}) وما عندك أساسيات في ${TOPICS[it.topic].name} للحين. خليتها بعدين، وأنصحك تبدين بقائمة للمبتدئين. <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">دوري في يوتيوب</a></div>`;
+}
+function confirmRow(it){
+  const extra=it.topic==='season'?` · يطلع في ${MONTHS[it.month||9]}`:'';
+  return `<div class="card" style="margin:0;padding:14px" data-row><div class="t" style="font-weight:600">${esc(it.title)}</div>
+   <div class="small muted">حطيتها في <b>${TOPICS[it.topic].name}</b> · ${LEVELS[it.level]}${extra}، صح؟</div>
+   ${levelAdvice(it)}<div class="row" style="margin-top:10px"><button class="btn sm" data-confirm="${it.id}">${ic('check')} صح</button><button class="btn ghost sm" data-item="${it.id}">لا، غيري</button></div></div>`;
+}
+function reviewSheet(){
+  const l=S.items.filter(i=>!i.confirmed);
+  openSheet(`<h1 style="font-size:24px">تأكدي من التصنيف</h1><p class="sub">صنفتها لك، قولي لي صح ولا لا</p><div class="stack" style="margin-top:12px">${l.map(confirmRow).join('')}</div>`);
+}
 async function addMany(text){
   const out=document.getElementById('addOut');
   const links=(text.match(/https?:\/\/\S+|(?:www\.)?youtu\S+/g)||[]);
@@ -626,7 +695,7 @@ async function addMany(text){
   out.innerHTML=`<div class="muted small">أرتبها لك… ${ic('clock')}</div>`;
   const res=[];
   for(const l of links){try{res.push(await addLink(l))}catch(err){res.push({ok:false,msg:errMsg(err)})}}
-  out.innerHTML=res.map(r=>r.ok?`<button class="li card" style="margin:0" data-item="${r.it.id}"><span class="dot">${ic('check')}</span><span class="grow"><div class="t">${esc(r.it.title)}</div><div class="s">حطيتها في <b>${TOPICS[r.it.topic].name}</b> · مستوى ${N(r.it.level)} · اضغطي إذا تبين تغيرين</div></span></button>`:`<div class="note">${esc(r.msg)}</div>`).join('');
+  out.innerHTML=res.map(r=>r.ok?confirmRow(r.it):`<div class="note">${esc(r.msg)}</div>`).join('');
   if(res.some(r=>r.ok))document.getElementById('links').value='';
 }
 
