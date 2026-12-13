@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1A24" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="أهداف الحياة">
+<title>أهداف الحياة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F1E7; --surface:#FFFDF8; --surface-2:#EFE7D7; --line:#E3D9C6;
+  --text:#1D2733; --text-2:#5B6573; --text-3:#7C8592;
+  --primary:#1F4E5F; --primary-soft:#DCE8EA; --on-primary:#fff;
+  --gold:#A8792B; --gold-soft:#F3E6CC;
+  --success:#2F7D5B; --success-soft:#DDEFE5; --danger:#B23A3A;
+  --r-sm:10px; --r:14px; --r-lg:20px;
+  --shadow:0 1px 2px rgba(29,39,51,.06),0 4px 16px rgba(29,39,51,.06);
+  --font:"IBM Plex Sans Arabic",system-ui,sans-serif; --deco:"Amiri",serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1A24; --surface:#16232F; --surface-2:#1E2E3C; --line:#263949;
+  --text:#EEF2F5; --text-2:#B3BEC9; --text-3:#8D99A6;
+  --primary:#7FB7C6; --primary-soft:#1F3A47; --on-primary:#0F1A24;
+  --gold:#D9B26A; --gold-soft:#3A3122;
+  --success:#6CC49A; --success-soft:#1C3A2E; --danger:#E07B7B;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.7}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 18px 24px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 16px}
+h1{font-size:30px;line-height:1.3;margin:0;font-weight:700}
+.sub{color:var(--text-2);font-size:15px;margin:2px 0 0}
+h2{font-size:20px;margin:24px 0 10px;font-weight:700}
+h3{font-size:17px;margin:0;font-weight:600}
+.muted{color:var(--text-2)} .small{font-size:14px} .tiny{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card.hero{border:none;background:linear-gradient(160deg,var(--primary) 0%,#163B48 100%);color:#fff}
+@media (prefers-color-scheme:dark){.card.hero{background:linear-gradient(160deg,#1F4E5F,#142A35)}}
+.card.hero .muted{color:rgba(255,255,255,.78)}
+.label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600;border:none}
+.chip.gold{background:var(--gold-soft);color:var(--gold)}
+.chip.ok{background:var(--success-soft);color:var(--success)}
+.hero .chip{background:rgba(255,255,255,.16);color:#fff}
+.title-lg{font-size:21px;font-weight:700;line-height:1.5;margin:10px 0 4px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.wrapf{flex-wrap:wrap}
+.stack>*+*{margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:var(--r-sm);border:none;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:16px;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn.light{background:#fff;color:#163B48}
+.btn.ghost{background:var(--surface-2);color:var(--text)}
+.hero .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn.block{width:100%}
+.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:none;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;color:var(--text)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.flip{transform:scaleX(-1)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.hero .bar{background:rgba(255,255,255,.18)}
+.bar>i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .3s}
+.part{margin-top:12px;padding:12px 14px;border-radius:var(--r);background:rgba(255,255,255,.1);font-size:15px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-bottom:14px}
+.li{display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:start;min-height:56px}
+.li+.li{border-top:1px solid var(--line)}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:600;font-size:16px;line-height:1.5}
+.li .s{font-size:14px;color:var(--text-2)}
+.dot{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--primary-soft);color:var(--primary);flex:none}
+.dot.gold{background:var(--gold-soft);color:var(--gold)}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;padding:28px 18px;color:var(--text-2)}
+.empty .big{font-family:var(--deco);font-size:26px;color:var(--text);margin-bottom:4px}
+nav.tabs{position:fixed;inset-inline:0;bottom:0;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--text-3);padding:6px 0;min-height:50px;font-weight:500}
+nav.tabs button.on{color:var(--primary)}
+nav.tabs svg.i{width:24px;height:24px}
+.table{width:100%;border-collapse:collapse;font-size:15px}
+.table th,.table td{text-align:start;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.table th{color:var(--text-2);font-weight:600;font-size:14px}
+.table tr.today td{background:var(--gold-soft)}
+.table td:first-child{font-weight:600;white-space:nowrap}
+textarea,input[type=text],input[type=url],select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:12px 14px;font-size:16px;min-height:48px}
+textarea{min-height:120px;resize:vertical;direction:ltr;text-align:left}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
+label.f{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;min-height:40px;font-size:15px}
+.pill.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.toast{position:fixed;inset-inline:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:auto;max-width:420px;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:60;text-align:center;font-size:15px;animation:up .2s}
+.note{background:var(--gold-soft);color:var(--text);border-radius:var(--r);padding:10px 14px;font-size:15px;margin-top:10px}
+.hero .note{background:rgba(255,255,255,.12);color:#fff}
+.lock{opacity:.6}
+.steps{padding-inline-start:20px;margin:6px 0}
+.steps li{margin-bottom:6px}
+code{direction:ltr;unicode-bidi:embed;background:var(--surface-2);padding:1px 6px;border-radius:6px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<script>
+/* ============ أيقونات (Lucide) ============ */
+const ICONS={
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+ home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+ layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ play:'<path d="m7 4 13 8-13 8z"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ chev:'<path d="m15 18-6-6 6-6"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ video:'<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ refresh:'<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+ trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5a5.5 5.5 0 0 0-10 3.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+ star:'<path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
+ eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+ down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+ up:'<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>'
+};
+const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ============ المواضيع والجدول ============ */
+const SECTIONS=[
+ {id:'iman',name:'التأسيس',hint:'الدرس الصباحي'},
+ {id:'joy',name:'متعة وثقافة',hint:'المساء، اختياري'}
+];
+const TOPICS={
+ asma:{name:'أسماء الله الحسنى',sec:'iman',icon:'star',kw:['أسماء الله','اسماء الله','الأسماء الحسنى','الاسماء الحسنى','اسم الله','الرحمن','الرحيم','اللطيف','الودود','الكريم','الحليم','الغفور']},
+ tawheed:{name:'التوحيد والعقيدة',sec:'iman',icon:'heart',kw:['توحيد','التوحيد','عقيدة','العقيدة','معرفة الله','الإيمان بالله','الايمان','أركان الإيمان','القدر','الواسطية','الطحاوية']},
+ quran:{name:'القرآن، تدبر وتفسير',sec:'iman',icon:'book',kw:['تدبر','تفسير','سورة','القرآن','القران','آية','ايات','آيات','جزء عم','تلاوة']},
+ salah:{name:'الصلاة والعبادات والأذكار',sec:'iman',icon:'sun',kw:['الصلاة','صلاة','الخشوع','الوضوء','أذكار','اذكار','الذكر','الدعاء','دعاء','الصيام','الزكاة','العبادة','عبادات','قيام الليل']},
+ seerah:{name:'السيرة وقصص الأنبياء والصحابة',sec:'iman',icon:'book',kw:['السيرة','سيرة','النبي','الرسول','صلى الله عليه وسلم','قصص الأنبياء','قصة نبي','الأنبياء','الصحابة','صحابي','الصحابي','أبو بكر','عمر بن الخطاب','عثمان','علي بن أبي طالب','خديجة','عائشة','يوسف عليه','موسى عليه','إبراهيم عليه','نوح']},
+ raqaiq:{name:'رقائق وتزكية',sec:'iman',icon:'heart',kw:['مدارج السالكين','رقائق','تزكية','القلب','القلوب','أعمال القلوب','السير إلى الله','الإخلاص','التوبة']},
+ podcast:{name:'بودكاست ديني',sec:'iman',icon:'mic',kw:['بودكاست','podcast','بودكاست ديني','حلقة بودكاست']},
+ season:{name:'مواسم: رجب وشعبان ورمضان',sec:'iman',icon:'moon',kw:['رجب','شعبان','رمضان','الاستعداد لرمضان','استقبال رمضان','قبل رمضان','الأشهر الحرم','العشر الأواخر','ليلة القدر','ذي الحجة','ذو الحجة','عرفة','عاشوراء','محرم','العيد']},
+ kahf:{name:'سورة الكهف',sec:'iman',icon:'book',kw:['الكهف']},
+ poetry:{name:'شعر',sec:'joy',icon:'pen',kw:['شعر','قصيدة','ديوان','شاعر','الشاعر','أبيات','المتنبي','نزار']},
+ history:{name:'تاريخ وقصص',sec:'joy',icon:'book',kw:['تاريخ','التاريخ','قصة','قصص','حضارة','الدولة','الأندلس','العثمانية','العباسية','الأموية','حرب','معركة']},
+ sports:{name:'رياضة',sec:'joy',icon:'heart',kw:['رياضة','تمارين','تمرين','لياقة','مشي','يوغا','workout','بيلاتس','تمدد']},
+ travel:{name:'سفر وثقافات',sec:'joy',icon:'eye',kw:['سفر','رحلة','رحلتي','السياحة','سياحة','ثقافة','ثقافات','دولة','بلاد','اليابان','تركيا','المغرب','travel','vlog']},
+ free:{name:'منوع',sec:'joy',icon:'star',kw:[]}
+};
+// keyword priority: more specific topics first
+const KW_ORDER=['season','kahf','raqaiq','podcast','asma','seerah','salah','tawheed','quran','poetry','sports','travel','history'];
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+// slot: list of topics, first non-empty wins
+const SCHEDULE={
+ 0:{m:['asma','tawheed'],e:['poetry']},
+ 1:{m:['quran'],e:['history']},
+ 2:{m:['salah'],e:['sports']},
+ 3:{m:['seerah'],e:['travel']},
+ 4:{m:['quran'],e:['free','travel','poetry','history']},
+ 5:{m:['kahf'],e:['free','travel','poetry']},
+ 6:{m:['podcast'],e:['raqaiq']}
+};
+const LEVELS={1:'مستوى ١ · أساسيات',2:'مستوى ٢ · متوسط',3:'مستوى ٣ · تعمق'};
+const PART_MIN=25*60, LONG_SEC=35*60, MORNING_SHORT=20*60;
+
+/* ============ تخزين ============ */
+const KEY='lg.v1';
+let S=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s}catch(e){}
+  return {items:[],settings:{apiKey:'',inbox:''},lastSync:0,doneLog:[]};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+
+/* ============ أدوات ============ */
+const nf=new Intl.NumberFormat('ar-SA');
+const N=n=>nf.format(n);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtDur(sec){
+  if(!sec)return '';
+  const m=Math.round(sec/60);
+  if(m<60)return `${N(m)} دقيقة`;
+  const h=Math.floor(m/60),r=m%60;
+  return r?`${N(h)} س و${N(r)} د`:`${N(h)} ساعة`;
+}
+function fmtClock(sec){
+  sec=Math.max(0,Math.round(sec));
+  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  const p=x=>String(x).padStart(2,'0');
+  return h?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`;
+}
+function isoDur(d){const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'');if(!m)return 0;return (+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)}
+function toast(msg){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function hijri(d=new Date()){try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s?هـ$/,'')+' هـ'}catch(e){return ''}}
+function greg(d=new Date()){return new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{day:'numeric',month:'long'}).format(d)}
+function hParts(d=new Date()){try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric'}).formatToParts(d);return {m:+p.find(x=>x.type==='month').value,d:+p.find(x=>x.type==='day').value}}catch(e){return {m:0,d:0}}}
+function daysUntil(month){const t=new Date();for(let i=1;i<400;i++){const d=new Date(t);d.setDate(t.getDate()+i);const h=hParts(d);if(h.m===month&&h.d===1)return i}return 0}
+function season(){
+  const h=hParts();
+  if(h.m===7||h.m===8){const n=daysUntil(9);return {title:h.m===7?'رجب، بداية الاستعداد 🌙':'شعبان، تجهيز القلب لرمضان 🌙',sub:`باقي ${N(n)} يوم على رمضان إن شاء الله`,pct:Math.max(0,Math.min(1,1-n/60))}}
+  if(h.m===9)return {title:'رمضان مبارك 🌙',sub:h.d>=21?'العشر الأواخر، اجتهدي فيها':`اليوم ${N(h.d)} من رمضان`,pct:h.d/30};
+  if(h.m===12&&h.d<=10)return {title:'العشر الأوائل من ذي الحجة',sub:`اليوم ${N(h.d)} من العشر`,pct:h.d/10};
+  if(h.m===1&&h.d<=10)return {title:'محرم وعاشوراء',sub:h.d<10?`باقي ${N(10-h.d)} أيام على عاشوراء`:'اليوم عاشوراء',pct:h.d/10};
+  return null;
+}
+
+/* ============ تصنيف تلقائي ============ */
+function guessTopic(text){
+  const t=(text||'').toLowerCase();
+  let best=null,score=0;
+  for(const id of KW_ORDER){
+    let s=0;for(const k of TOPICS[id].kw){if(t.includes(k.toLowerCase()))s+=k.length>4?2:1}
+    if(s>score){score=s;best=id}
+  }
+  return best||'free';
+}
+function guessLevel(text,count){
+  const t=text||'';
+  if(/مدارج|زاد المعاد|شرح كتاب|متن|الواسطية|الطحاوية|إحياء|الفوائد لابن القيم|تعمق|متقدم/.test(t))return 3;
+  if(/مبتدئ|للمبتدئين|مختصر|ميسر|مبسط|سهل|بداية|للأطفال|أساسيات|خطوة/.test(t))return 1;
+  if(count&&count>40)return 2;
+  return 1;
+}
+
+/* ============ تقسيم المقاطع ============ */
+function parseChapters(desc,dur){
+  if(!desc)return [];
+  const out=[];
+  for(const line of desc.split(/\n/)){
+    const m=/(?:^|\s)((?:\d{1,2}:)?\d{1,2}:\d{2})(?:\s|$)/.exec(line);
+    if(!m)continue;
+    const p=m[1].split(':').map(Number);const s=p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1];
+    const title=line.replace(m[1],'').replace(/^[\s\-–—:|•·]+|[\s\-–—:|•·]+$/g,'').trim();
+    out.push({s,title});
+  }
+  out.sort((a,b)=>a.s-b.s);
+  if(out.length<3||out[0].s!==0)return [];
+  if(dur&&out[out.length-1].s>dur)return [];
+  return out;
+}
+function partsOf(v){
+  const d=v.duration||0;
+  if(!d||d<=LONG_SEC)return [{from:0,to:d,title:''}];
+  const ch=parseChapters(v.desc,d);
+  if(ch.length){
+    const parts=[];let cur=null;
+    ch.forEach((c,i)=>{
+      const end=i+1<ch.length?ch[i+1].s:d;
+      if(!cur){cur={from:c.s,to:end,titles:[c.title]}}
+      else if(end-cur.from<=PART_MIN+10*60){cur.to=end;cur.titles.push(c.title)}
+      else{parts.push(cur);cur={from:c.s,to:end,titles:[c.title]}}
+    });
+    if(cur)parts.push(cur);
+    return parts.map(p=>({from:p.from,to:p.to,title:p.titles.filter(Boolean).slice(0,2).join('، ')}));
+  }
+  const n=Math.ceil(d/PART_MIN),len=d/n,parts=[];
+  for(let i=0;i<n;i++)parts.push({from:Math.round(i*len),to:i===n-1?d:Math.round((i+1)*len),title:''});
+  return parts;
+}
+
+/* ============ المنطق: وش أشوف اليوم؟ ============ */
+const videosOf=it=>it.type==='series'?it.videos:[it.video];
+const vDone=v=>v.done;
+function itemProgress(it){
+  const vs=videosOf(it);let tot=0,dn=0;
+  vs.forEach(v=>{const n=partsOf(v).length;tot+=n;dn+=v.done?n:Math.min(v.partsDone||0,n)});
+  return {tot,dn,pct:tot?dn/tot:0,eps:vs.length,epsDone:vs.filter(vDone).length};
+}
+const itemDone=it=>videosOf(it).every(vDone);
+function slotsPerWeek(topic){let n=0;for(const d in SCHEDULE){if(SCHEDULE[d].m.includes(topic)||SCHEDULE[d].e[0]===topic)n++}return Math.max(1,n)}
+function eta(it){
+  const p=itemProgress(it);const left=p.tot-p.dn;if(left<=0)return '';
+  const weeks=Math.ceil(left/slotsPerWeek(it.topic));
+  if(weeks<=1)return 'تخلصينها هالأسبوع إن شاء الله';
+  if(weeks<5)return `تقريبًا ${N(weeks)} أسابيع بهالمعدل`;
+  const mo=Math.round(weeks/4.3);
+  if(mo>12)return 'سلسلة طويلة، خذيها على راحتك بدون استعجال 🤍';
+  return mo<=1?'تقريبًا شهر بهالمعدل':`تقريبًا ${N(mo)} شهور بهالمعدل`;
+}
+function topicItems(topic){return S.items.filter(i=>i.topic===topic)}
+function activeSeries(topic){
+  const list=topicItems(topic).filter(i=>i.type==='series'&&!itemDone(i));
+  let a=list.find(i=>i.active);
+  if(!a&&list.length){
+    // التطبيق يختار: أقل مستوى، بعدين الأقدم
+    list.sort((x,y)=>(x.level-y.level)||(x.added-y.added));
+    a=list[0];a.active=true;save();
+  }
+  return a||null;
+}
+function lockedFor(it){
+  if(it.type!=='series'||it.level<3||it.forceOpen)return false;
+  const lower=topicItems(it.topic).filter(i=>i!==it&&i.level<it.level);
+  return lower.some(i=>!itemDone(i));
+}
+function nextUnit(it){
+  const vs=videosOf(it);
+  const idx=vs.findIndex(v=>!v.done);if(idx<0)return null;
+  const v=vs[idx];const parts=partsOf(v);const pi=Math.min(v.partsDone||0,parts.length-1);
+  return {it,v,idx,parts,pi,part:parts[pi]};
+}
+function pickFor(topics,preferShort){
+  for(const tp of topics){
+    const a=activeSeries(tp);
+    if(a&&!lockedFor(a))return nextUnit(a);
+    let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)).sort((x,y)=>x.added-y.added);
+    if(preferShort){const sh=singles.filter(i=>(i.video.duration||0)<=MORNING_SHORT||(i.video.partsDone||0)>0);if(sh.length)singles=sh}
+    if(singles.length)return nextUnit(singles[0]);
+  }
+  return null;
+}
+
+/* ============ يوتيوب ============ */
+function parseYT(url){
+  url=url.trim();if(!url)return null;
+  try{
+    const u=new URL(url.startsWith('http')?url:'https://'+url);
+    const list=u.searchParams.get('list');
+    let v=u.searchParams.get('v');
+    if(!v&&/youtu\.be$/.test(u.hostname))v=u.pathname.slice(1);
+    if(!v){const m=/\/(?:shorts|live|embed)\/([\w-]{11})/.exec(u.pathname);if(m)v=m[1]}
+    if(list&&(!v||/playlist/.test(u.pathname)))return {kind:'playlist',id:list};
+    if(v)return {kind:'video',id:v.slice(0,11)};
+    if(list)return {kind:'playlist',id:list};
+  }catch(e){}
+  return null;
+}
+async function api(path,params){
+  const k=S.settings.apiKey.trim();if(!k)throw new Error('nokey');
+  const q=new URLSearchParams({...params,key:k});
+  const r=await fetch(`https://www.googleapis.com/youtube/v3/${path}?${q}`);
+  const j=await r.json();
+  if(!r.ok){const e=new Error((j.error&&j.error.message)||'api');e.code=r.status;throw e}
+  return j;
+}
+async function fetchVideos(ids){
+  const out={};
+  for(let i=0;i<ids.length;i+=50){
+    const j=await api('videos',{part:'snippet,contentDetails',id:ids.slice(i,i+50).join(','),maxResults:50});
+    j.items.forEach(x=>out[x.id]={id:x.id,title:x.snippet.title,channel:x.snippet.channelTitle,desc:x.snippet.description,duration:isoDur(x.contentDetails.duration)});
+  }
+  return out;
+}
+async function fetchPlaylist(pid){
+  const meta=await api('playlists',{part:'snippet,contentDetails',id:pid});
+  if(!meta.items.length)throw new Error('notfound');
+  const sn=meta.items[0].snippet;
+  const ids=[];let page='';
+  do{
+    const j=await api('playlistItems',{part:'contentDetails',playlistId:pid,maxResults:50,...(page?{pageToken:page}:{})});
+    j.items.forEach(x=>ids.push(x.contentDetails.videoId));page=j.nextPageToken||'';
+  }while(page&&ids.length<1000);
+  const vids=await fetchVideos(ids);
+  return {title:sn.title,channel:sn.channelTitle,desc:sn.description||'',videos:ids.map(id=>vids[id]).filter(Boolean)};
+}
+async function videoNoKey(id){
+  const r=await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+id)}`);
+  const j=await r.json();if(j.error)throw new Error('notfound');
+  return {id,title:j.title,channel:j.author_name,desc:'',duration:0};
+}
+const ytLink=(id,from)=>`https://www.youtube.com/watch?v=${id}${from?`&t=${Math.floor(from)}s`:''}`;
+
+async function addLink(url){
+  const p=parseYT(url);if(!p)return {ok:false,msg:'هذا الرابط مو من يوتيوب'};
+  if(p.kind==='playlist'){
+    if(S.items.some(i=>i.type==='series'&&i.pid===p.id))return {ok:false,msg:'هذي القائمة موجودة من قبل'};
+    if(!S.settings.apiKey)return {ok:false,msg:'القوائم تحتاج "مفتاح يوتيوب" من الإعدادات'};
+    const pl=await fetchPlaylist(p.id);
+    const text=pl.title+' '+pl.desc+' '+pl.channel+' '+pl.videos.slice(0,5).map(v=>v.title).join(' ');
+    const it={id:uid(),type:'series',pid:p.id,title:pl.title,channel:pl.channel,topic:guessTopic(text),level:guessLevel(text,pl.videos.length),added:Date.now(),videos:pl.videos.map(v=>({...v,done:false,partsDone:0,note:''}))};
+    S.items.push(it);save();return {ok:true,it};
+  }
+  if(S.items.some(i=>i.type==='video'&&i.video.id===p.id))return {ok:false,msg:'هذا المقطع موجود من قبل'};
+  const v=S.settings.apiKey?(await fetchVideos([p.id]))[p.id]:await videoNoKey(p.id);
+  if(!v)return {ok:false,msg:'ما لقيت المقطع، يمكن محذوف أو خاص'};
+  const text=v.title+' '+v.channel+' '+(v.desc||'').slice(0,400);
+  let topic=guessTopic(text);
+  if(v.duration>=50*60&&topic!=='kahf'&&TOPICS[topic].sec==='iman'&&/بودكاست|podcast|حلقة|لقاء|حوار/i.test(text))topic='podcast';
+  const it={id:uid(),type:'video',title:v.title,channel:v.channel,topic,level:guessLevel(text),added:Date.now(),video:{...v,done:false,partsDone:0,note:''}};
+  S.items.push(it);save();return {ok:true,it};
+}
+async function syncInbox(manual){
+  const p=parseYT(S.settings.inbox||'');
+  if(!p||p.kind!=='playlist'||!S.settings.apiKey){if(manual)toast('حطي رابط قائمة التطبيق والمفتاح في الإعدادات');return}
+  try{
+    const ids=[];let page='';
+    do{const j=await api('playlistItems',{part:'contentDetails',playlistId:p.id,maxResults:50,...(page?{pageToken:page}:{})});j.items.forEach(x=>ids.push(x.contentDetails.videoId));page=j.nextPageToken||''}while(page&&ids.length<1000);
+    const have=new Set(S.items.filter(i=>i.type==='video').map(i=>i.video.id));
+    const fresh=ids.filter(id=>!have.has(id));
+    let n=0;for(const id of fresh){const r=await addLink('https://youtu.be/'+id);if(r.ok)n++}
+    S.lastSync=Date.now();save();
+    if(n)toast(`وصلت ${N(n)} مقاطع جديدة ورتبتها لك`);else if(manual)toast('ما فيه جديد في القائمة');
+    render();
+  }catch(e){if(manual)toast(errMsg(e))}
+}
+function errMsg(e){
+  if(e.message==='nokey')return 'يحتاج مفتاح يوتيوب من الإعدادات';
+  if(e.message==='notfound')return 'ما لقيتها، تأكدي إنها "غير مدرجة" أو عامة مو خاصة';
+  if(e.code===400||e.code===403)return 'المفتاح فيه مشكلة، تأكدي منه في الإعدادات';
+  return 'صار خطأ في الاتصال، جربي مرة ثانية';
+}
+
+/* ============ الواجهة ============ */
+let tab='today';
+const TABS=[['today','اليوم','home'],['topics','المواضيع','layers'],['add','إضافة','plus'],['week','الجدول','cal'],['settings','الإعدادات','gear']];
+function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([id,l,i])=>`<button class="${tab===id?'on':''}" data-tab="${id}" aria-label="${l}">${ic(i)}<span>${l}</span></button>`).join('')}
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){renderTabs();document.getElementById('app').innerHTML=({today:viewToday,topics:viewTopics,add:viewAdd,week:viewWeek,settings:viewSettings})[tab]()}
+
+function unitCard(u,kind){
+  const hero=kind==='m';
+  const it=u.it,v=u.v,p=itemProgress(it);
+  const ser=it.type==='series';
+  const multi=u.parts.length>1;
+  const part=u.part;
+  const partTxt=multi?`<div class="part"><div class="label">${ic('clock')} الجزء ${N(u.pi+1)} من ${N(u.parts.length)}</div>
+    <div>ابدئي من <b dir="ltr">${fmtClock(part.from)}</b> ووقفي عند <b dir="ltr">${fmtClock(part.to)}</b></div>
+    ${part.title?`<div class="small">${esc(part.title)}</div>`:''}</div>`:'';
+  return `<div class="card ${hero?'hero':''}">
+    <div class="row between wrapf"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span><span class="chip">${esc(TOPICS[it.topic].name)}</span></div>
+    <div class="title-lg">${esc(v.title)}</div>
+    <div class="muted small">${esc(v.channel||'')}${v.duration?` · ${fmtDur(v.duration)}`:''}${ser?` · حلقة ${N(u.idx+1)} من ${N(p.eps)}`:''}</div>
+    ${partTxt}
+    ${ser?`<div style="margin-top:14px"><div class="row between small"><span>${esc(it.title)}</span><span>${N(Math.round(p.pct*100))}٪</span></div><div class="bar"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${eta(it)}</div></div>`:''}
+    ${v.note?`<div class="note">${ic('pen')} ${esc(v.note)}</div>`:''}
+    <div class="row wrapf" style="margin-top:16px">
+      <a class="btn ${hero?'light':''}" style="text-decoration:none;flex:1" href="${ytLink(v.id,part.from)}" target="_blank" rel="noopener">${ic('play')} شغّلي</a>
+      <button class="btn ${hero?'light':''}" style="flex:1" data-done="${it.id}|${v.id}">${ic('check')} خلصت${multi?' الجزء':''}</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-note="${it.id}|${v.id}">${ic('pen')} ملاحظة</button></div>
+  </div>`;
+}
+function emptyCard(kind,topics){
+  const hero=kind==='m';
+  const names=topics.map(t=>TOPICS[t].name).join(' أو ');
+  return `<div class="card ${hero?'hero':''}"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span>
+    <div class="title-lg">${esc(names)}</div>
+    <p class="muted small" style="margin:0 0 12px">ما عندك شي هنا للحين. أضيفي قائمة تشغيل أو مقطع لهالموضوع وأنا أرتبه لك.</p>
+    <button class="btn ${hero?'light':''} sm" data-go="add">${ic('plus')} أضيفي</button></div>`;
+}
+function viewToday(){
+  const d=new Date().getDay(),sc=SCHEDULE[d];
+  const m=pickFor(sc.m,true),e=pickFor(sc.e,false);
+  const doneToday=S.doneLog.filter(x=>new Date(x).toDateString()===new Date().toDateString()).length;
+  const morningName=d===5?'يوم الجمعة 🤍':d===6?'يوم السبت، خفيف':'';
+  return `<header class="top"><div><h1>يومك</h1><p class="sub">${DAYS[d]} ${hijri()}<br>${greg()} م${morningName?` · ${morningName}`:''}</p></div>
+    <button class="iconbtn" data-sync aria-label="تحديث">${ic('refresh')}</button></header>
+    ${doneToday?`<div class="card" style="padding:14px 18px"><div class="row"><span class="dot gold">${ic('check')}</span><div><b>ما شاء الله، خلصتي ${N(doneToday)} اليوم</b><div class="small muted">كل خطوة صغيرة تقربك 🤍</div></div></div></div>`:''}
+    ${m?unitCard(m,'m'):emptyCard('m',sc.m)}
+    ${seasonCard()}
+    <h2>المساء</h2>
+    ${e?unitCard(e,'e'):emptyCard('e',sc.e.slice(0,1))}
+    <p class="tiny muted" style="text-align:center;margin-top:20px">إذا فاتك يوم عادي، نكمل من وين وقفتي بدون ما يتراكم شي.</p>`;
+}
+function seasonCard(){
+  const se=season();if(!se)return '';
+  const u=pickFor(['season'],false);
+  return `<div class="card" style="border-color:var(--gold)"><div class="row between wrapf"><span class="label" style="color:var(--gold)">${ic('moon')} ${se.title}</span></div>
+    <div class="small muted" style="margin:4px 0 8px">${se.sub}</div><div class="bar"><i style="width:${se.pct*100}%"></i></div>
+    ${u?`<div class="li" style="padding:12px 0 0;min-height:0"><span class="grow"><div class="t">${esc(u.v.title)}</div><div class="s">${esc(u.v.channel||'')}${u.v.duration?' · '+fmtDur(u.v.duration):''} · اختياري</div></span>
+      <a class="iconbtn" href="${ytLink(u.v.id,u.part.from)}" target="_blank" rel="noopener" aria-label="افتحي">${ic('play')}</a><button class="iconbtn" data-done="${u.it.id}|${u.v.id}" aria-label="خلصت">${ic('check')}</button></div>`
+     :`<p class="small" style="margin:10px 0 0">أضيفي مقاطع عن رجب وشعبان ورمضان، وتطلع لك هنا كإضافة خفيفة. <button class="btn ghost sm" data-go="add" style="margin-top:6px">${ic('plus')} أضيفي</button></p>`}
+  </div>`;
+}
+function viewTopics(){
+  let h=`<header class="top"><div><h1>المواضيع</h1><p class="sub">في كل موضوع سلسلة وحدة تمشين عليها، والباقي ينتظر</p></div></header>`;
+  for(const sec of SECTIONS){
+    h+=`<h2>${sec.name} <span class="small muted">· ${sec.hint}</span></h2><div class="list">`;
+    for(const id in TOPICS){
+      const t=TOPICS[id];if(t.sec!==sec.id)continue;
+      const items=topicItems(id);const a=activeSeries(id);
+      const left=items.filter(i=>!itemDone(i)).length;
+      let sub=left?`${N(left)} بالانتظار`:'فاضي، أضيفي شي';
+      if(a){const p=itemProgress(a);sub=`${esc(a.title)} · ${N(Math.round(p.pct*100))}٪`}
+      h+=`<button class="li" data-topic="${id}"><span class="dot ${sec.id==='joy'?'gold':''}">${ic(t.icon)}</span><span class="grow"><div class="t">${t.name}</div><div class="s ellipsis">${sub}</div></span>${ic('chev')}</button>`;
+    }
+    h+=`</div>`;
+  }
+  return h;
+}
+function itemRow(it,showActions){
+  const p=itemProgress(it);const lk=lockedFor(it);
+  return `<button class="li ${lk?'lock':''}" data-item="${it.id}"><span class="dot">${ic(lk?'lock':it.type==='series'?'list':'video')}</span><span class="grow">
+   <div class="t">${esc(it.title)}</div>
+   <div class="s">${esc(it.channel||'')} · ${it.type==='series'?`${N(p.eps)} حلقة`:fmtDur(it.video.duration)||'مقطع'} · مستوى ${N(it.level)}</div>
+   ${p.dn?`<div class="bar" style="margin-top:6px"><i style="width:${p.pct*100}%"></i></div>`:''}
+  </span></button>`;
+}
+function topicSheet(id){
+  const t=TOPICS[id];const items=topicItems(id);const a=activeSeries(id);
+  const queue=items.filter(i=>i.type==='series'&&i!==a&&!itemDone(i)).sort((x,y)=>(x.level-y.level)||(x.added-y.added));
+  const singles=items.filter(i=>i.type==='video'&&!itemDone(i));
+  const done=items.filter(itemDone);
+  let h=`<h1 style="font-size:26px">${t.name}</h1>`;
+  if(!items.length)h+=`<div class="empty"><div class="big">ما فيه شي هنا</div><p>أضيفي قائمة تشغيل أو مقطع لهالموضوع، وأنا أحطه في مكانه.</p><button class="btn" data-go="add">${ic('plus')} أضيفي</button></div>`;
+  if(a){const p=itemProgress(a);h+=`<h2>اللي تمشين عليه الحين</h2><div class="card"><div class="row between"><span class="chip gold">${LEVELS[a.level]}</span><span class="small muted">${N(p.epsDone)} من ${N(p.eps)} حلقة</span></div>
+    <div class="title-lg">${esc(a.title)}</div><div class="muted small">${esc(a.channel)}</div>
+    <div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${eta(a)}</div>
+    <div class="row wrapf" style="margin-top:12px"><button class="btn ghost sm" data-item="${a.id}">التفاصيل</button></div></div>`}
+  if(queue.length)h+=`<h2>التالي <span class="small muted">· ${N(queue.length)} بالانتظار</span></h2><p class="small muted" style="margin-top:-6px">مرتبة من الأسهل للأعمق. ما تحتاجين تفكرين فيها الحين 🤍</p><details><summary class="btn ghost sm">وريني الطابور</summary><div class="list" style="margin-top:10px">${queue.map(i=>itemRow(i)).join('')}</div></details>`;
+  if(singles.length)h+=`<h2>مقاطع مفردة</h2><div class="list">${singles.map(i=>itemRow(i)).join('')}</div>`;
+  if(done.length)h+=`<h2>خلصتيها ✓</h2><div class="list">${done.map(i=>itemRow(i)).join('')}</div>`;
+  openSheet(h);
+}
+function itemSheet(itemId){
+  const it=S.items.find(i=>i.id===itemId);if(!it)return;
+  const p=itemProgress(it);const vs=videosOf(it);const lk=lockedFor(it);
+  let h=`<span class="chip">${TOPICS[it.topic].name}</span><h1 style="font-size:23px;margin-top:8px">${esc(it.title)}</h1><p class="sub">${esc(it.channel||'')}</p>`;
+  if(lk)h+=`<div class="note">${ic('lock')} هذي أعمق شوي، تنفتح لك بعد ما تخلصين اللي قبلها في نفس الموضوع. <button class="btn ghost sm" style="margin-top:8px" data-force="${it.id}">أبي أبدأ فيها الحين</button></div>`;
+  h+=`<div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${N(Math.round(p.pct*100))}٪ ${eta(it)?'· '+eta(it):''}</div>`;
+  h+=`<label class="f">الموضوع</label><div class="pills">${Object.keys(TOPICS).map(k=>`<button class="pill ${k===it.topic?'on':''}" data-settopic="${it.id}|${k}">${TOPICS[k].name}</button>`).join('')}</div>`;
+  h+=`<label class="f">المستوى</label><div class="pills">${[1,2,3].map(l=>`<button class="pill ${l===it.level?'on':''}" data-setlevel="${it.id}|${l}">${LEVELS[l]}</button>`).join('')}</div>`;
+  if(it.type==='series'&&!it.active&&!itemDone(it)&&!lk)h+=`<button class="btn block" style="margin-top:16px" data-activate="${it.id}">${ic('play')} خليها اللي أمشي عليها الحين</button>`;
+  if(it.type==='series')h+=`<h2>الحلقات</h2><div class="list">${vs.map((v,i)=>`<div class="li"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${fmtDur(v.duration)}${partsOf(v).length>1?` · ${N(partsOf(v).length)} أجزاء`:''}${v.note?` · ${esc(v.note)}`:''}</div></span><button class="iconbtn" data-toggle="${it.id}|${v.id}" aria-label="${v.done?'رجعيها':'خلصتها'}">${ic(v.done?'refresh':'check')}</button></div>`).join('')}</div>`;
+  else{const v=it.video;h+=`<div class="row wrapf" style="margin-top:16px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${ytLink(v.id)}">${ic('play')} افتحي</a><button class="btn ghost" data-toggle="${it.id}|${v.id}">${v.done?'رجعيها لغير منتهي':'خلصتها ✓'}</button></div>`}
+  h+=`<button class="btn danger block" style="margin-top:24px" data-del="${it.id}">${ic('trash')} احذفيها من التطبيق</button>`;
+  openSheet(h);
+}
+function viewAdd(){
+  const k=!!S.settings.apiKey;
+  return `<header class="top"><div><h1>إضافة</h1><p class="sub">الصقي رابط قائمة تشغيل أو مقطع، أو كذا رابط ورا بعض</p></div></header>
+  <div class="card"><label class="f" for="links" style="margin-top:0">الروابط</label>
+  <textarea id="links" placeholder="https://www.youtube.com/playlist?list=..."></textarea>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="pasteBtn">الصقي</button><button class="btn" style="flex:1" id="addBtn">${ic('plus')} أضيفي ورتبيها لي</button></div>
+  <div id="addOut" class="stack" style="margin-top:12px"></div></div>
+  ${k?'':`<div class="note">عشان التطبيق يقرا القوائم كاملة ويعرف مدة كل مقطع، يحتاج "مفتاح يوتيوب" مرة وحدة. <button class="btn ghost sm" data-go="settings" style="margin-top:8px">من الإعدادات</button></div>`}
+  <h2>من يوتيوب على طول</h2>
+  <div class="card small"><ol class="steps"><li>المقطع المفرد: اضغطي <b>حفظ</b> واختاري قائمة التطبيق، وهو يلقطه لحاله.</li><li>القائمة الكاملة: <b>مشاركة</b> ثم <b>نسخ الرابط</b>، والصقيه هنا، أو استخدمي الاختصار من الإعدادات.</li></ol></div>`;
+}
+function viewWeek(){
+  const d=new Date().getDay();
+  const order=[6,0,1,2,3,4,5];
+  const nm=l=>l.length>1&&l[0]==='free'?'حر، اللي تحبينه':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
+  return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري للمتعة</p></div></header>
+  <div class="card" style="padding:6px 8px"><table class="table"><thead><tr><th>اليوم</th><th>${ic('sun')} الصبح</th><th>${ic('moon')} المساء</th></tr></thead><tbody>
+  ${order.map(i=>`<tr class="${i===d?'today':''}"><td>${DAYS[i]}</td><td>${nm(SCHEDULE[i].m)}</td><td class="muted">${nm(SCHEDULE[i].e)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="card small"><b>القاعدة الذهبية 🤍</b><br>شي واحد أساسي باليوم بس. المساء إذا فضيتي. وإذا فاتك يوم، ما يتراكم عليك شي.</div>`;
+}
+function viewSettings(){
+  const st=S.settings;const base=location.href.split(/[?#]/)[0];
+  return `<header class="top"><div><h1>الإعدادات</h1></div></header>
+  <div class="card"><h3>قائمة التطبيق في يوتيوب</h3><p class="small muted" style="margin:4px 0 0">القائمة اللي تحفظين فيها أي مقطع، والتطبيق يسحب الجديد منها كل ما فتحتيه. خليها "غير مدرجة".</p>
+  <label class="f" for="inbox">رابط القائمة</label><input type="url" id="inbox" dir="ltr" value="${esc(st.inbox)}" placeholder="https://www.youtube.com/playlist?list=...">
+  <label class="f" for="apikey">مفتاح يوتيوب</label><input type="text" id="apikey" dir="ltr" value="${esc(st.apiKey)}" placeholder="AIza..." autocomplete="off">
+  <button class="btn block" style="margin-top:14px" id="saveSet">احفظي</button>
+  ${S.lastSync?`<p class="tiny muted">آخر تحديث: ${new Date(S.lastSync).toLocaleString('ar-SA')}</p>`:''}</div>
+  <div class="card small"><h3>اختصار الآيفون (ضغطة وحدة من يوتيوب)</h3><ol class="steps">
+   <li>افتحي تطبيق <b>الاختصارات</b> واضغطي <b>+</b></li>
+   <li>من الأعلى سميه "أهداف الحياة"، وفي معلوماته فعلي <b>إظهار في ورقة المشاركة</b> واختاري الأنواع <b>عناوين URL</b> و<b>نص</b></li>
+   <li>أضيفي إجراء <b>فتح عناوين URL</b>، واكتبي فيه:<br><code>${esc(base)}?add=</code> وبعدها مباشرة اختاري المتغير <b>مدخل الاختصار</b></li>
+   <li>خلاص! من يوتيوب: مشاركة ← أهداف الحياة، ويضيفها التطبيق لحاله</li></ol></div>
+  <div class="card"><h3>نسخة احتياطية</h3><p class="small muted" style="margin:4px 0 12px">بياناتك محفوظة في الجهاز. خذي نسخة من فترة لفترة.</p>
+  <div class="row"><button class="btn ghost" style="flex:1" id="exp">${ic('down')} نزلي نسخة</button><label class="btn ghost" style="flex:1">${ic('up')} رجعي نسخة<input type="file" id="imp" accept="application/json" hidden></label></div></div>`;
+}
+
+/* ============ ورقة ============ */
+let sheetRef=null;
+function openSheet(html){closeSheet();const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;bg.addEventListener('click',e=>{if(e.target===bg)closeSheet()});document.body.appendChild(bg);sheetRef={bg,html}}
+function closeSheet(){if(sheetRef){sheetRef.bg.remove();sheetRef=null}}
+let lastSheet=null;
+function refreshSheet(){if(!lastSheet)return;const [k,id]=lastSheet;k==='topic'?topicSheet(id):itemSheet(id)}
+
+/* ============ أحداث ============ */
+function findV(ref){const [iid,vid]=ref.split('|');const it=S.items.find(i=>i.id===iid);if(!it)return {};const v=videosOf(it).find(x=>x.id===vid);return {it,v}}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,[data-go]');if(!b)return;
+  const ds=b.dataset;
+  if(ds.tab){closeSheet();go(ds.tab);return}
+  if(ds.go){closeSheet();go(ds.go);return}
+  if('sync' in ds){toast('أحدّث…');await syncInbox(true);return}
+  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
+    S.doneLog.push(Date.now());S.doneLog=S.doneLog.slice(-200);
+    if(itemDone(it)){it.active=false;toast('ما شاء الله! خلصتيها كاملة 🎉')}else toast(v.done?'أحسنتِ ✓':'تمام، الجزء الجاي جاهز لك');
+    save();render();return}
+  if(ds.note){const {v}=findV(ds.note);if(!v)return;
+    openSheet(`<h1 style="font-size:24px">ملاحظة</h1><p class="sub">وش كانوا يتكلمون عنه وين وقفتي؟</p><textarea id="noteTxt" style="direction:rtl;text-align:right;margin-top:12px">${esc(v.note||'')}</textarea><button class="btn block" style="margin-top:12px" data-savenote="${ds.note}">احفظي</button>`);
+    setTimeout(()=>document.getElementById('noteTxt').focus(),100);return}
+  if(ds.savenote){const {v}=findV(ds.savenote);v.note=document.getElementById('noteTxt').value.trim();save();closeSheet();render();toast('انحفظت');return}
+  if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
+  if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
+  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;save();itemSheet(id);render();return}
+  if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
+  if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
+  if(ds.force){const it=S.items.find(i=>i.id===ds.force);it.forceOpen=true;topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();return}
+  if(ds.toggle){const {it,v}=findV(ds.toggle);v.done=!v.done;v.partsDone=v.done?partsOf(v).length:0;if(itemDone(it))it.active=false;save();itemSheet(it.id);render();return}
+  if(ds.del){const it=S.items.find(i=>i.id===ds.del);if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكدة؟ اضغطي مرة ثانية';return}S.items=S.items.filter(i=>i!==it);save();closeSheet();render();toast('انحذفت');return}
+  if(b.id==='pasteBtn'){try{const t=await navigator.clipboard.readText();document.getElementById('links').value=t}catch(err){toast('اضغطي مطولًا في الخانة واختاري لصق')}return}
+  if(b.id==='addBtn'){await addMany(document.getElementById('links').value);return}
+  if(b.id==='saveSet'){S.settings.inbox=document.getElementById('inbox').value.trim();S.settings.apiKey=document.getElementById('apikey').value.trim();save();toast('انحفظت');syncInbox(true);return}
+  if(b.id==='exp'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ahdaf-${new Date().toISOString().slice(0,10)}.json`;a.click();return}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.items)throw 0;S=d;save();render();toast('رجعت النسخة')}).catch(()=>toast('الملف مو صحيح'))}
+});
+async function addMany(text){
+  const out=document.getElementById('addOut');
+  const links=(text.match(/https?:\/\/\S+|(?:www\.)?youtu\S+/g)||[]);
+  if(!links.length){out.innerHTML=`<div class="note">ما لقيت روابط يوتيوب في الخانة</div>`;return}
+  out.innerHTML=`<div class="muted small">أرتبها لك… ${ic('clock')}</div>`;
+  const res=[];
+  for(const l of links){try{res.push(await addLink(l))}catch(err){res.push({ok:false,msg:errMsg(err)})}}
+  out.innerHTML=res.map(r=>r.ok?`<button class="li card" style="margin:0" data-item="${r.it.id}"><span class="dot">${ic('check')}</span><span class="grow"><div class="t">${esc(r.it.title)}</div><div class="s">حطيتها في <b>${TOPICS[r.it.topic].name}</b> · مستوى ${N(r.it.level)} · اضغطي إذا تبين تغيرين</div></span></button>`:`<div class="note">${esc(r.msg)}</div>`).join('');
+  if(res.some(r=>r.ok))document.getElementById('links').value='';
+}
+
+/* ============ تشغيل ============ */
+(async function init(){
+  const q=new URLSearchParams(location.search);
+  const add=q.get('add');
+  render();
+  if(add){history.replaceState(null,'',location.pathname);tab='add';render();document.getElementById('links').value=add;await addMany(add)}
+  else if(Date.now()-S.lastSync>30*60*1000)syncInbox(false);
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
