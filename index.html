@@ -322,7 +322,7 @@ function joyRotated(){const l=joyTopics();if(!l.length)return l;const k=Math.flo
 function slotsPerWeek(topic){if(TOPICS[topic]&&TOPICS[topic].sec==='joy'){const fixed=Object.values(S.evening||{}).filter(x=>x===topic).length;return Math.max(1,fixed||Math.floor(6/Math.max(1,joyTopics().length)))}let n=0;for(const d in SCHEDULE){if(SCHEDULE[d].m.includes(topic)||SCHEDULE[d].e[0]===topic)n++}return Math.max(1,n)}
 function eta(it){
   const p=itemProgress(it);const left=p.tot-p.dn;if(left<=0)return '';
-  const weeks=Math.ceil(left/slotsPerWeek(it.topic));
+  const weeks=Math.ceil(left/(slotsPerWeek(it.topic)+(S.daily===it.id?6:0)));
   if(weeks<=1)return 'تخلصينها هالأسبوع إن شاء الله';
   if(weeks<5)return `تقريبًا ${N(weeks)} أسابيع بهالمعدل`;
   const mo=Math.round(weeks/4.3);
@@ -464,8 +464,14 @@ function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([id,l,
 function go(t){tab=t;render();scrollTo(0,0)}
 function render(){renderTabs();document.getElementById('app').innerHTML=({today:viewToday,topics:viewTopics,add:viewAdd,week:viewWeek,settings:viewSettings})[tab]()}
 
+function td(){const k=new Date().toDateString();if(!S.td||S.td.day!==k)S.td={day:k,done:[],more:[]};return S.td}
+const SLOT={m:['sun','الدرس الصباحي'],e:['moon','للمساء، إذا فضيتي'],d:['star','سلسلتك اليومية'],s:['moon','']};
 function unitCard(u,kind){
   const hero=kind==='m';
+  const t=td();
+  if(t.done.includes(kind)&&!t.more.includes(kind))return `<div class="card ${hero?'hero':''}" style="padding:16px 18px"><div class="row between"><span class="label">${ic(SLOT[kind][0])} ${SLOT[kind][1]}</span><span class="chip ok">${ic('check')} خلصتيه</span></div>
+    <div class="small muted" style="margin-top:10px">ما شاء الله 🤍 الجاي: ${esc(u.v.title)}</div>
+    <button class="btn ghost sm" style="margin-top:12px" data-more="${kind}">${ic('plus')} زيدي حلقة إذا حابة</button></div>`;
   const it=u.it,v=u.v,p=itemProgress(it);
   const ser=it.type==='series';
   const multi=u.parts.length>1;
@@ -474,7 +480,7 @@ function unitCard(u,kind){
     <div>ابدئي من <b dir="ltr">${fmtClock(part.from)}</b> ووقفي عند <b dir="ltr">${fmtClock(part.to)}</b></div>
     ${part.title?`<div class="small">${esc(part.title)}</div>`:''}</div>`:'';
   return `<div class="card ${hero?'hero':''}">
-    <div class="row between wrapf"><span class="label">${ic(hero?'sun':'moon')} ${hero?'الدرس الصباحي':'للمساء، إذا فضيتي'}</span><span class="row" style="gap:6px"><span class="chip">${esc(TOPICS[it.topic].name)}</span><span class="chip gold">${LEVELS[it.level]}</span></span></div>
+    <div class="row between wrapf"><span class="label">${ic(SLOT[kind][0])} ${SLOT[kind][1]}</span><span class="row" style="gap:6px"><span class="chip">${esc(TOPICS[it.topic].name)}</span><span class="chip gold">${LEVELS[it.level]}</span></span></div>
     <div class="title-lg">${esc(v.title)}</div>
     <div class="muted small">${esc(v.channel||'')}${v.duration?` · ${fmtDur(v.duration)}`:''}${ser?` · حلقة ${N(u.idx+1)} من ${N(p.eps)}`:''}</div>
     ${partTxt}
@@ -482,7 +488,7 @@ function unitCard(u,kind){
     ${v.note?`<div class="note">${ic('pen')} ${esc(v.note)}</div>`:''}
     <div class="row" style="margin-top:16px">
       <a class="btn ${hero?'light':''}" style="text-decoration:none;flex:1" href="${ytLink(v.id,part.from)}" target="_blank" rel="noopener">${ic('play')} شغّلي</a>
-      <button class="btn ghost" style="flex:1" data-done="${it.id}|${v.id}">${ic('check')} خلصت</button>
+      <button class="btn ghost" style="flex:1" data-done="${it.id}|${v.id}|${kind}">${ic('check')} خلصت</button>
       <button class="iconbtn ${hero?'onhero':''}" style="width:48px;height:48px" data-note="${it.id}|${v.id}" aria-label="ملاحظة">${ic('pen')}</button>
     </div>
   </div>`;
@@ -504,9 +510,9 @@ function viewToday(){
   const morningName=d===5?'يوم الجمعة 🤍':d===6?'يوم السبت، خفيف':'';
   return `<header class="top"><div><h1>يومك</h1><p class="sub">${DAYS[d]} ${hijri()}<br>${greg()} م${morningName?` · ${morningName}`:''}</p></div>
     <button class="iconbtn" data-sync aria-label="تحديث">${ic('refresh')}</button></header>
-    ${doneToday?`<div class="card" style="padding:14px 18px"><div class="row"><span class="dot gold">${ic('check')}</span><div><b>ما شاء الله، خلصتي ${N(doneToday)} اليوم</b><div class="small muted">كل خطوة صغيرة تقربك 🤍</div></div></div></div>`:''}
     ${(()=>{const n=S.items.filter(i=>!i.confirmed).length;return n?`<button class="card li" style="margin-bottom:14px" data-review><span class="dot gold">${ic('list')}</span><span class="grow"><div class="t">رتبت لك ${N(n)} ${n>2&&n<11?'مقاطع':'مقطع'} جديد</div><div class="s">كلها في أماكنها، شوفيها إذا تبين تصححين شي</div></span>${ic('chev')}</button>`:''})()}
     ${m?unitCard(m,'m'):emptyCard('m',sc.m)}
+    ${(()=>{const di=S.items.find(i=>i.id===S.daily&&!itemDone(i));if(!di||(m&&m.it===di))return '';return unitCard(nextUnit(di),'d')})()}
     ${seasonCard()}
     <h2>المساء</h2>
     ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
@@ -588,6 +594,7 @@ function itemSheet(itemId){
   h+=`<button class="pill" style="margin-top:8px" data-newtopic="${it.id}">${ic('plus')} موضوع جديد</button>`;
   if(it.topic==='season')h+=`<label class="f">متى يطلع لك؟</label><div class="pills">${[7,8,9,12,1].map(m=>`<button class="pill ${(it.month||9)===m?'on':''}" data-setmonth="${it.id}|${m}">${MONTHS[m]}</button>`).join('')}</div>`;
   h+=`<label class="f">المستوى</label><div class="pills">${[1,2,3].map(l=>`<button class="pill ${l===it.level?'on':''}" data-setlevel="${it.id}|${l}">${LEVELS[l]}</button>`).join('')}</div>`;
+  if(it.type==='series'&&!itemDone(it)&&!lk)h+=S.daily===it.id?`<button class="btn ghost block" style="margin-top:16px" data-daily="">${ic('star')} شيليها من اليومي</button>`:`<button class="btn ghost block" style="margin-top:16px" data-daily="${it.id}">${ic('star')} خليها سلسلتي اليومية</button><p class="tiny muted" style="margin:6px 4px 0">تطلع لك حلقة منها كل يوم، عشان تخلصينها أسرع.</p>`;
   if(it.type==='series'&&!it.active&&!itemDone(it)&&!lk)h+=`<button class="btn block" style="margin-top:16px" data-activate="${it.id}">${ic('play')} خليها اللي أمشي عليها الحين</button>`;
   if(it.type==='series')h+=`<h2>الحلقات</h2><div class="list">${vs.map((v,i)=>`<div class="li"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${fmtDur(v.duration)}${partsOf(v).length>1?` · ${N(partsOf(v).length)} أجزاء`:''}${v.note?` · ${esc(v.note)}`:''}</div></span><button class="iconbtn" data-toggle="${it.id}|${v.id}" aria-label="${v.done?'رجعيها':'خلصتها'}">${ic(v.done?'refresh':'check')}</button></div>`).join('')}</div>`;
   else{const v=it.video;h+=`<div class="row wrapf" style="margin-top:16px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${ytLink(v.id)}">${ic('play')} افتحي</a><button class="btn ghost" data-toggle="${it.id}|${v.id}">${v.done?'رجعيها لغير منتهي':'خلصتها ✓'}</button></div>`}
@@ -649,7 +656,8 @@ document.addEventListener('click',async e=>{
   if(ds.tab){closeSheet();go(ds.tab);return}
   if(ds.go){closeSheet();go(ds.go);return}
   if('sync' in ds){toast('أحدّث…');await syncInbox(true);return}
-  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
+  if(ds.more){td().more.push(ds.more);save();render();return}
+  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const kind=ds.done.split('|')[2];if(kind){const t=td();t.done.push(kind);t.more=t.more.filter(k=>k!==kind)}const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
     S.doneLog.push(Date.now());S.doneLog=S.doneLog.slice(-200);
     if(itemDone(it)){it.active=false;toast('ما شاء الله! خلصتيها كاملة 🎉')}else toast(v.done?'أحسنتِ ✓':'تمام، الجزء الجاي جاهز لك');
     save();render();return}
@@ -669,6 +677,7 @@ document.addEventListener('click',async e=>{
   if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
     openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
   if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
+  if(ds.daily!==undefined){S.daily=ds.daily||null;save();if(lastSheet)itemSheet(lastSheet[1]);render();toast(ds.daily?'صارت سلسلتك اليومية 🤍':'تمام، شلتها من اليومي');return}
   if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
   if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
   if(ds.force){const it=S.items.find(i=>i.id===ds.force);it.forceOpen=true;topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();return}
