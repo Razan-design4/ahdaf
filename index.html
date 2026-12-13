@@ -180,7 +180,8 @@ const TOPICS={
  history:{name:'تاريخ وقصص',sec:'joy',icon:'book',kw:['تاريخ','التاريخ','قصة','قصص','حضارة','الدولة','الأندلس','العثمانية','العباسية','الأموية','حرب','معركة']},
  sports:{name:'رياضة',sec:'joy',icon:'heart',kw:['رياضة','تمارين','تمرين','لياقة','مشي','يوغا','workout','بيلاتس','تمدد']},
  travel:{name:'سفر وثقافات',sec:'joy',icon:'eye',kw:['سفر','رحلتي إلى','رحلتي الى','السياحة','سياحة','ثقافة','ثقافات','دولة','بلاد','اليابان','تركيا','المغرب','travel','vlog']},
- free:{name:'منوع',sec:'joy',icon:'star',kw:[]}
+ free:{name:'منوع',sec:'joy',icon:'star',kw:[]},
+ listen:{name:'وقت الفراغ',sec:'joy',icon:'mic',kw:[]}
 };
 // keyword priority: more specific topics first
 const KW_ORDER=['season','kahf','raqaiq','podcast','asma','seerah','salah','tawheed','quran','poetry','sports','travel','history'];
@@ -327,7 +328,7 @@ function itemProgress(it){
   return {tot,dn,pct:tot?dn/tot:0,eps:vs.length,epsDone:vs.filter(vDone).length};
 }
 const itemDone=it=>videosOf(it).every(vDone);
-function joyTopics(){return Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy'&&topicItems(t).some(i=>!itemDone(i)))}
+function joyTopics(){return Object.keys(TOPICS).filter(t=>t!=='listen'&&TOPICS[t].sec==='joy'&&topicItems(t).some(i=>!itemDone(i)))}
 // تنويع: الموضوع اللي ما شفتيه من زمان يطلع أول، واللي شفتيه أمس يتأخر
 function lastSeen(t){let m=0;topicItems(t).forEach(i=>videosOf(i).forEach(v=>{if(v.doneAt&&v.doneAt>m)m=v.doneAt;if(v.partAt&&v.partAt>m)m=v.partAt}));return m}
 function joyRotated(){
@@ -402,6 +403,8 @@ function parseYT(url){
     if(list&&(!v||/playlist/.test(u.pathname)))return {kind:'playlist',id:list};
     if(v)return {kind:'video',id:v.slice(0,11)};
     if(list)return {kind:'playlist',id:list};
+    const ch=/^\/(?:channel\/(UC[\w-]{20,})|(@[^\/]+)|c\/([^\/]+)|user\/([^\/]+))/.exec(u.pathname);
+    if(ch&&/youtube\.com$/.test(u.hostname))return {kind:'channel',id:ch[1],handle:ch[2]?decodeURIComponent(ch[2]):null,name:ch[3]||ch[4]?decodeURIComponent(ch[3]||ch[4]):null};
   }catch(e){}
   return null;
 }
@@ -440,8 +443,74 @@ async function videoNoKey(id){
 }
 const ytLink=(id,from)=>`https://www.youtube.com/watch?v=${id}${from?`&t=${Math.floor(from)}s`:''}`;
 
+// القنوات: نجيب سلاسلها (قوائم التشغيل) وهي تختار
+async function channelInfo(p){
+  let q=p.id?{id:p.id}:p.handle?{forHandle:p.handle}:{forUsername:p.name};
+  let j=await api('channels',{part:'snippet,contentDetails',...q});
+  if(!j.items||!j.items.length){if(p.name){j=await api('channels',{part:'snippet,contentDetails',forHandle:'@'+p.name})}}
+  if(!j.items||!j.items.length)throw new Error('notfound');
+  const c=j.items[0];const pls=[];let page='';
+  do{const r=await api('playlists',{part:'snippet,contentDetails',channelId:c.id,maxResults:50,...(page?{pageToken:page}:{})});
+    r.items.forEach(x=>{if(x.contentDetails.itemCount>1)pls.push({id:x.id,title:x.snippet.title,count:x.contentDetails.itemCount})});page=r.nextPageToken||''}while(page&&pls.length<300);
+  return {id:c.id,title:c.snippet.title,uploads:c.contentDetails.relatedPlaylists.uploads,pls};
+}
+async function followChannel(chId,cObj){
+  const c=cObj||(S._chan&&S._chan.id===chId?S._chan:null);if(!c)return {ok:false,msg:'جربي مرة ثانية'};
+  if(S.items.some(i=>i.chId===chId))return {ok:false,msg:'القناة موجودة من قبل'};
+  const ids=[];let page='';
+  do{const j=await api('playlistItems',{part:'contentDetails',playlistId:c.uploads,maxResults:50,...(page?{pageToken:page}:{})});j.items.forEach(x=>ids.push(x.contentDetails.videoId));page=j.nextPageToken||''}while(page&&ids.length<1500);
+  const vids=await fetchVideos(ids);
+  const list=ids.map(id=>vids[id]).filter(v=>v&&!isShort(v)).sort((a,b)=>(a.pub||0)-(b.pub||0));
+  const it={id:uid(),type:'series',chId,pid:c.uploads,byDate:true,title:c.title,channel:c.title,topic:'listen',level:1,added:Date.now(),confirmed:true,videos:list.map(v=>({...v,done:false,partsDone:0,note:''}))};
+  S.items.push(it);save();return {ok:true,it};
+}
+
+// قنواتها في وقت الفراغ تنضاف لحالها مرة وحدة (بدون لصق)
+const MY_CHANNELS=[
+  {handle:'@m.Shawky91'},
+  {handle:'@'+decodeURIComponent('%D8%A8%D9%83%D9%8A%D9%84%D8%B4%D9%85%D9%84%D8%A7%D9%86-%D9%876%D8%B0')},
+  {search:'ألا بذكر الله تطمئن القلوب',check:'تاج الذكر',from:'عظمة تاج الذكر'}
+];
+async function seedChannels(){
+  if(!S.settings.apiKey.trim())return;
+  S.seeded=S.seeded||{};let added=0;
+  for(const [n,m] of MY_CHANNELS.entries()){
+    if(S.seeded[n])continue;
+    try{
+      let c=null;
+      if(m.handle)c=await channelInfo({handle:m.handle});
+      else{const r=await api('search',{part:'snippet',type:'channel',q:m.search,maxResults:5});
+        for(const x of r.items||[]){const ci=await channelInfo({id:x.snippet.channelId});
+          if(!m.check){c=ci;break}
+          const u=await api('playlistItems',{part:'snippet',playlistId:ci.uploads,maxResults:50});
+          if((u.items||[]).some(y=>(y.snippet.title||'').includes(m.check))){c=ci;break}}}
+      if(!c){S.seeded[n]=1;continue}
+      const ex=S.items.find(i=>i.chId===c.id);let it=ex;
+      if(!ex){const r=await followChannel(c.id,c);if(r.ok){it=r.it;added++}}
+      if(it&&m.from&&!ex){const k=it.videos.findIndex(v=>(v.title||'').includes(m.from));
+        if(k>0)it.videos.forEach((v,i)=>{if(i<k){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}})}
+      S.seeded[n]=1;save();
+    }catch(e){}
+  }
+  if(added){render();toast('انضافت قنواتك لوقت الفراغ')}
+}
+async function channelSheet(url){
+  const p=parseYT(url);
+  openSheet(`<h1 style="font-size:24px">أجيب سلاسل القناة…</h1>`);
+  try{
+    const c=await channelInfo(p);S._chan=c;
+    const have=new Set(S.items.filter(i=>i.pid).map(i=>i.pid));
+    const list=c.pls.filter(x=>!have.has(x.id));
+    openSheet(`<h1 style="font-size:24px">${esc(c.title)}</h1>
+      <button class="btn block" style="margin-top:12px" data-follow="${c.id}">${ic('mic')} أضيفيها لوقت الفراغ (كل مقاطعها بالترتيب)</button>
+      <p class="sub" style="margin-top:16px">${list.length?'أو اختاري سلسلة منها':''}</p>
+      ${list.length?`<div class="list" style="margin-top:12px">${list.map(x=>`<div class="li" data-plrow="${x.id}"><span class="grow"><div class="t">${esc(x.title)}</div><div class="s">${N(x.count)} مقطع</div></span><button class="btn sm" data-addpl="${x.id}">${ic('plus')} أضيفي</button></div>`).join('')}</div>`:''}
+`);
+  }catch(e){openSheet(`<h1 style="font-size:24px">ما قدرت أفتح القناة</h1><p class="sub">${esc(errMsg(e))}</p>`)}
+}
 async function addLink(url){
   const p=parseYT(url);if(!p)return {ok:false,msg:'هذا الرابط مو من يوتيوب'};
+  if(p.kind==='channel')return {ok:false,channel:url,msg:'رابط قناة'};
   if(p.kind==='playlist'){
     if(S.items.some(i=>i.type==='series'&&i.pid===p.id))return {ok:false,msg:'هذي القائمة موجودة من قبل'};
     if(!S.settings.apiKey)return {ok:false,msg:'القوائم تحتاج "مفتاح يوتيوب" من الإعدادات'};
@@ -493,7 +562,7 @@ function sortEpisodes(vs){
     return ((a.v.pub||0)-(b.v.pub||0))||(a.i-b.i);
   }).map(x=>x.v);
 }
-function cleanSeries(it){if(it.type!=='series')return;it.videos=sortEpisodes(it.videos.filter(v=>v.done||!isShort(v)))}
+function cleanSeries(it){if(it.type!=='series'||it.byDate)return;it.videos=sortEpisodes(it.videos.filter(v=>v.done||!isShort(v)))}
 function groupSingles(){
   const groups={};
   S.items.filter(i=>i.type==='video').forEach(i=>{const k=seriesKey(i.title);if(k)(groups[i.channel+'|'+k]=groups[i.channel+'|'+k]||[]).push(i)});
@@ -547,7 +616,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 function render(){renderTabs();document.getElementById('app').innerHTML=({today:viewToday,topics:viewTopics,add:viewAdd,week:viewWeek,settings:viewSettings})[tab]()}
 
 function td(){const k=new Date().toDateString();if(!S.td||S.td.day!==k)S.td={day:k,done:[],more:[]};return S.td}
-const SLOT={m:['sun','الدرس الصباحي'],e:['moon','للمساء، إذا فضيتي'],d:['star','سلسلتك اليومية'],s:['moon','']};
+const SLOT={m:['sun','الدرس الصباحي'],e:['moon','للمساء، إذا فضيتي'],d:['star','سلسلتك اليومية'],f:['mic','وقت الفراغ'],s:['moon','']};
 function unitCard(u,kind){
   const hero=kind==='m';
   const t=td();
@@ -601,11 +670,20 @@ function viewToday(){
     ${seasonCard()}
     <h2>المساء</h2>
     ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
+    ${(()=>{const f=pickListen();return f?'<h2>وقت الفراغ</h2>'+unitCard(f,'f'):''})()}
 `;
 }
 function pickSeason(months){
   const its=S.items.filter(i=>i.topic==='season'&&months.includes(i.month||9)&&!itemDone(i)).sort((x,y)=>(y.active?1:0)-(x.active?1:0)||x.added-y.added);
   return its.length?nextUnit(its[0]):null;
+}
+// وقت الفراغ: قناة وحدة كل مرة، اللي صار لها أطول وقت ما سمعتيها، والمقطع اللي بعد آخر واحد شفتيه
+function pickListen(){
+  const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));if(!l.length)return null;
+  const last=i=>Math.max(0,...videosOf(i).map(v=>Math.max(v.doneAt||0,v.partAt||0)));
+  const today=new Date().toDateString();
+  const cur=l.find(i=>new Date(last(i)).toDateString()===today&&videosOf(i).some(v=>(v.partsDone||0)>0&&!v.done));
+  return nextUnit(cur||l.sort((a,b)=>last(a)-last(b))[0]);
 }
 function seasonCard(){
   const h=hParts();const se=season();
@@ -684,6 +762,7 @@ function itemSheet(itemId){
   h+=`<label class="f">المستوى</label><div class="pills">${[1,2,3].map(l=>`<button class="pill ${l===it.level?'on':''}" data-setlevel="${it.id}|${l}">${LEVELS[l]}</button>`).join('')}</div>`;
   if(it.type==='series'&&!itemDone(it)&&!lk)h+=S.daily===it.id?`<button class="btn ghost block" style="margin-top:16px" data-daily="">${ic('star')} شيليها من اليومي</button>`:`<button class="btn ghost block" style="margin-top:16px" data-daily="${it.id}">${ic('star')} خليها سلسلتي اليومية</button><p class="tiny muted" style="margin:6px 4px 0">تطلع لك حلقة منها كل يوم، عشان تخلصينها أسرع.</p>`;
   if(it.type==='series'&&!it.active&&!itemDone(it)&&!lk)h+=`<button class="btn block" style="margin-top:16px" data-activate="${it.id}">${ic('play')} خليها اللي أمشي عليها الحين</button>`;
+  if(it.type==='series')h+=`<button class="btn ghost block" style="margin-top:16px" data-pickstart="${it.id}">${ic('list')} وين وصلتي؟ حددي آخر مقطع شفتيه</button>`;
   if(it.type==='series')h+=`<h2>الحلقات</h2><div class="list">${vs.map((v,i)=>`<div class="li"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${fmtDur(v.duration)}${partsOf(v).length>1?`، ${N(partsOf(v).length)} أجزاء`:''}${v.note?`، ${esc(v.note)}`:''}</div></span><button class="iconbtn" data-toggle="${it.id}|${v.id}" aria-label="${v.done?'رجعيها':'خلصتها'}">${ic(v.done?'refresh':'check')}</button></div>`).join('')}</div>`;
   else{const v=it.video;h+=`<div class="row wrapf" style="margin-top:16px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${ytLink(v.id)}">${ic('play')} افتحي</a><button class="btn ghost" data-toggle="${it.id}|${v.id}">${v.done?'رجعيها لغير منتهي':'خلصتها ✓'}</button></div>`}
   h+=`<button class="btn danger block" style="margin-top:24px" data-del="${it.id}">${ic('trash')} احذفيها من التطبيق</button>`;
@@ -768,6 +847,10 @@ document.addEventListener('click',async e=>{
     openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
   if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
   if(ds.daily!==undefined){S.daily=ds.daily||null;save();if(lastSheet)itemSheet(lastSheet[1]);render();toast(ds.daily?'صارت سلسلتك اليومية 🤍':'تمام، شلتها من اليومي');return}
+  if(ds.follow){b.disabled=true;b.textContent='أجيب مقاطعها…';try{const r=await followChannel(ds.follow);if(r.ok){lastSheet=['item',r.it.id];itemSheet(r.it.id);render();toast('انضافت لوقت الفراغ، حددي آخر مقطع شفتيه')}else{toast(r.msg);b.disabled=false}}catch(e){toast(errMsg(e));b.disabled=false}return}
+  if(ds.upto){const [iid,vid]=ds.upto.split('|');const it=S.items.find(i=>i.id===iid);let hit=false;it.videos.forEach(v=>{if(!hit){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=v.doneAt||Date.now()-864e5}else{v.done=false;v.partsDone=0}if(v.id===vid)hit=true});save();itemSheet(iid);render();toast('تمام، بنكمل من اللي بعده');return}
+  if('pickstart' in ds){const it=S.items.find(i=>i.id===ds.pickstart);openSheet(`<h1 style="font-size:24px">وين وصلتي؟</h1><p class="sub">اضغطي على آخر مقطع شفتيه</p><div class="list" style="margin-top:12px">${it.videos.map((v,i)=>`<button class="li" data-upto="${it.id}|${v.id}"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${v.pub?new Date(v.pub).toLocaleDateString('ar-SA',{year:'numeric',month:'short'}):''}</div></span></button>`).join('')}</div>`);return}
+  if(ds.addpl){b.disabled=true;b.textContent='…';try{const r=await addLink('https://www.youtube.com/playlist?list='+ds.addpl);const row=b.closest('[data-plrow]');if(r.ok){groupSingles();if(row)row.innerHTML=`<span class="grow"><div class="t">${esc(r.it.title)}</div><div class="s">انضافت في ${TOPICS[r.it.topic].name}</div></span><span class="chip ok">${ic('check')}</span>`;else{toast('انضافت');closeSheet()}render()}else{toast(r.msg);b.disabled=false;b.innerHTML=ic('plus')+' أضيفي'}}catch(e){toast(errMsg(e));b.disabled=false}return}
   if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
   if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
   if(ds.force){const it=S.items.find(i=>i.id===ds.force);it.forceOpen=true;topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();return}
@@ -830,7 +913,10 @@ async function addMany(text){
   if(!links.length){out.innerHTML=`<div class="note">ما لقيت روابط يوتيوب في الخانة</div>`;return}
   out.innerHTML=`<div class="muted small">أرتبها لك… ${ic('clock')}</div>`;
   const res=[];
-  for(const l of links){try{res.push(await addLink(l))}catch(err){res.push({ok:false,msg:errMsg(err)})}}
+  const chans=[];
+  for(const l of links){try{const r=await addLink(l);if(r.channel)chans.push(r.channel);else res.push(r)}catch(err){res.push({ok:false,msg:errMsg(err)})}}
+  if(chans.length)setTimeout(()=>channelSheet(chans[0]),50);
+  if(chans.length>1)res.push({ok:false,msg:`فيه ${N(chans.length)} قنوات، افتحت لك الأولى. الصقي الباقي وحدة وحدة.`});
   groupSingles();
   res.forEach(r=>{if(r.ok&&!S.items.includes(r.it))r.it=S.items.find(i=>i.type==='series'&&i.videos.some(v=>v.id===(r.it.video||{}).id))||r.it});
   const seen=new Set();res.forEach(r=>{if(r.ok){if(seen.has(r.it.id))r.dup=true;seen.add(r.it.id)}});
@@ -851,6 +937,7 @@ async function addMany(text){
   render();
   if(add){history.replaceState(null,'',location.pathname);tab='add';render();document.getElementById('links').value=add;await addMany(add)}
   else if(Date.now()-S.lastSync>30*60*1000)syncInbox(false);
+  seedChannels();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
