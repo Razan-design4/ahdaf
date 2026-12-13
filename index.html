@@ -697,7 +697,8 @@ function viewToday(){
     ${seasonCard()}
     <h2>المساء</h2>
     ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
-    ${(()=>{const f=pickListen();return f?'<h2>وقت الفراغ</h2>'+unitCard(f,'f'):''})()}
+    ${(()=>{const f=pickListen();if(!f)return '';const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));const cid=(f.it||f.item||{}).id;
+      return '<h2>وقت الفراغ</h2>'+(l.length>1?`<div class="pills" style="margin:0 0 10px">${l.map(i=>`<button class="pill ${i.id===cid?'on':''}" data-listen="${i.id}" aria-pressed="${i.id===cid}">${esc(shortName(i.title))}</button>`).join('')}</div>`:'')+unitCard(f,'f')})()}
 `;
 }
 function pickSeason(months){
@@ -705,10 +706,12 @@ function pickSeason(months){
   return its.length?nextUnit(its[0]):null;
 }
 // وقت الفراغ: قناة وحدة كل مرة، اللي صار لها أطول وقت ما سمعتيها، والمقطع اللي بعد آخر واحد شفتيه
+const shortName=t=>{t=String(t||'').replace(/^(قناة|الشيخ|الأستاذ|الاستاذ|د\.)\s*/,'').trim();return t.length>22?t.slice(0,20)+'…':t};
 function pickListen(){
   const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));if(!l.length)return null;
   const last=i=>Math.max(0,...videosOf(i).map(v=>Math.max(v.doneAt||0,v.partAt||0)));
   const today=new Date().toDateString();
+  const lp=S.listenPick&&S.listenPick.d===today&&l.find(i=>i.id===S.listenPick.id);if(lp)return nextUnit(lp);
   const cur=l.find(i=>new Date(last(i)).toDateString()===today&&videosOf(i).some(v=>(v.partsDone||0)>0&&!v.done));
   return nextUnit(cur||l.sort((a,b)=>last(a)-last(b))[0]);
 }
@@ -863,6 +866,7 @@ document.addEventListener('click',async e=>{
   if(ds.savenote){const {v}=findV(ds.savenote);v.note=document.getElementById('noteTxt').value.trim();save();closeSheet();render();toast('انحفظت');return}
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
+  if(ds.listen){S.listenPick={d:new Date().toDateString(),id:ds.listen};save();render();return}
   if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;it.confirmed=true;if(t==='season'&&!it.month)it.month=seasonMonth(it.title);save();itemSheet(id);render();toast('تم، صارت في '+TOPICS[t].name);return}
   if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
   if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
