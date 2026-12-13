@@ -793,7 +793,7 @@ function itemSheet(itemId){
   if(it.type==='series')h+=`<h2>الحلقات</h2><div class="list">${vs.map((v,i)=>`<div class="li"><span class="dot ${v.done?'gold':''}">${v.done?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px">${esc(v.title)}</div><div class="s">${fmtDur(v.duration)}${partsOf(v).length>1?`، ${N(partsOf(v).length)} أجزاء`:''}${v.note?`، ${esc(v.note)}`:''}</div></span><button class="iconbtn" data-toggle="${it.id}|${v.id}" aria-label="${v.done?'رجعيها':'خلصتها'}">${ic(v.done?'refresh':'check')}</button></div>`).join('')}</div>`;
   else{const v=it.video;h+=`<div class="row wrapf" style="margin-top:16px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${ytLink(v.id)}">${ic('play')} افتحي</a><button class="btn ghost" data-toggle="${it.id}|${v.id}">${v.done?'رجعيها لغير منتهي':'خلصتها ✓'}</button></div>`}
   h+=`<button class="btn danger block" style="margin-top:24px" data-del="${it.id}">${ic('trash')} احذفيها من التطبيق</button>`;
-  openSheet(h);
+  openSheet(h,'item:'+itemId);
 }
 function viewAdd(){
   const k=!!S.settings.apiKey;
@@ -834,7 +834,7 @@ function viewSettings(){
 
 /* ============ ورقة ============ */
 let sheetRef=null;
-function openSheet(html){closeSheet();const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;bg.addEventListener('click',e=>{if(e.target===bg)closeSheet()});document.body.appendChild(bg);sheetRef={bg,html}}
+function openSheet(html,key){if(key&&sheetRef&&sheetRef.key===key){const sh=sheetRef.bg.querySelector('.sheet');const y=sh.scrollTop;sh.innerHTML=`<div class="grab"></div>${html}`;sh.scrollTop=y;sheetRef.html=html;return}closeSheet();const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;bg.addEventListener('click',e=>{if(e.target===bg)closeSheet()});document.body.appendChild(bg);sheetRef={bg,html,key}}
 function closeSheet(){if(sheetRef){sheetRef.bg.remove();sheetRef=null}}
 let lastSheet=null;
 function refreshSheet(){if(!lastSheet)return;const [k,id]=lastSheet;k==='topic'?topicSheet(id):itemSheet(id)}
@@ -863,7 +863,7 @@ document.addEventListener('click',async e=>{
   if(ds.savenote){const {v}=findV(ds.savenote);v.note=document.getElementById('noteTxt').value.trim();save();closeSheet();render();toast('انحفظت');return}
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
-  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;it.confirmed=true;if(t==='season'&&!it.month)it.month=seasonMonth(it.title);save();itemSheet(id);render();return}
+  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;it.confirmed=true;if(t==='season'&&!it.month)it.month=seasonMonth(it.title);save();itemSheet(id);render();toast('تم، صارت في '+TOPICS[t].name);return}
   if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
   if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
   if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
