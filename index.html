@@ -559,6 +559,7 @@ async function addLink(url){
   S.items.push(it);save();return {ok:true,it};
 }
 // يجمع الحلقات المتفرقة من نفس السلسلة (نفس القناة وبداية العنوان) في سلسلة وحدة
+const progKey=t=>{const k=seriesKey(t)||String(t||'');return k.replace(/[٠-٩\d]+/g,'').replace(/(رمضان|الموسم|موسم|الحلقة|حلقة|الجزء|برنامج)/g,'').replace(/[^\u0621-\u064Aa-z ]/gi,' ').replace(/\s+/g,' ').trim()};
 function seriesKey(title){
   let t=(title||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const m=/^(.*?)(?:[\(\[|\-–—:،]|\s)*(?:الحلقة|الدرس|الجزء|حلقة|درس|ح|part|ep)?\s*\(?\d+/i.exec(t);
@@ -867,7 +868,10 @@ document.addEventListener('click',async e=>{
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
   if(ds.listen){S.listenPick={d:new Date().toDateString(),id:ds.listen};save();render();return}
-  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);it.topic=t;it.active=false;it.confirmed=true;if(t==='season'&&!it.month)it.month=seasonMonth(it.title);save();itemSheet(id);render();toast('تم، صارت في '+TOPICS[t].name);return}
+  if(ds.settopic){const [id,t]=ds.settopic.split('|');const it=S.items.find(i=>i.id===id);const pk=progKey(it.title);
+    const same=pk.length>=4?S.items.filter(i=>i!==it&&i.topic!==t&&progKey(i.title)===pk):[];
+    [it,...same].forEach(x=>{x.topic=t;x.active=false;x.confirmed=true;if(t==='season'&&!x.month)x.month=seasonMonth(x.title)});
+    save();itemSheet(id);render();toast(same.length?`تم، هي و${N(same.length)} من نفس البرنامج صارت في ${TOPICS[t].name}`:'تم، صارت في '+TOPICS[t].name);return}
   if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
   if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
   if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
