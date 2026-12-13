@@ -470,7 +470,7 @@ async function followChannel(chId,cObj){
 const MY_CHANNELS=[
   {handle:'@m.Shawky91'},
   {handle:'@'+decodeURIComponent('%D8%A8%D9%83%D9%8A%D9%84%D8%B4%D9%85%D9%84%D8%A7%D9%86-%D9%876%D8%B0')},
-  {key:'taj',video:'عظمة تاج الذكر محمد السعودي',check:'تاج الذكر'}
+  {key:'taj2',nick:'صفاء',handle:'@'+decodeURIComponent('%D8%A7%D9%84%D8%A7%D8%A8%D8%B0%D9%83%D8%B1%D8%A7%D9%84%D9%84%D9%87%D8%AA%D8%B7%D9%85%D8%A6%D9%86%D8%A7%D9%84%D9%82%D9%84%D9%88%D8%A8-%D9%861%D9%86'),video:'عظمة تاج الذكر محمد السعودي',check:'تاج الذكر'}
 ];
 // من وين تبدأ كل قناة (اللي قبله محسوب إنها خلصته)
 const MY_STARTS=['عظمة تاج الذكر','سورة الإخلاص كنز عظيم'];
@@ -489,10 +489,10 @@ async function seedChannels(){
     if(S.seeded[n])continue;
     try{
       let c=null;
-      if(m.handle)c=await channelInfo({handle:m.handle});
-      else if(m.video){const r=await api('search',{part:'snippet',type:'video',q:m.video,maxResults:10});
+      if(m.handle)c=await channelInfo({handle:m.handle}).catch(()=>null);
+      if(c){}else if(m.video){const r=await api('search',{part:'snippet',type:'video',q:m.video,maxResults:10});
         const hit=(r.items||[]).find(x=>(x.snippet.title||'').includes(m.check));if(hit)c=await channelInfo({id:hit.snippet.channelId})}
-      else{const r=await api('search',{part:'snippet',type:'channel',q:m.search,maxResults:5});
+      else if(m.search){const r=await api('search',{part:'snippet',type:'channel',q:m.search,maxResults:5});
         for(const x of r.items||[]){const ci=await channelInfo({id:x.snippet.channelId});
           if(!m.check){c=ci;break}
           const u=await api('playlistItems',{part:'snippet',playlistId:ci.uploads,maxResults:50});
@@ -500,6 +500,7 @@ async function seedChannels(){
       if(!c)continue;
       const ex=S.items.find(i=>i.chId===c.id);let it=ex;
       if(!ex){const r=await followChannel(c.id,c);if(r.ok){it=r.it;added++}}
+      if(it&&m.nick)it.nick=m.nick;
       S.seeded[n]=1;save();
     }catch(e){}
   }
@@ -706,7 +707,7 @@ function viewToday(){
     ${e?unitCard(e,'e'):emptyCard('e',ev.slice(0,1))}
     ${(()=>{const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));if(!l.length)return '';
       const op=S.listenPick&&S.listenPick.d===new Date().toDateString()?S.listenPick.id:null;const sel=l.find(i=>i.id===op);const u=sel&&nextUnit(sel);
-      return '<h2>وقت الفراغ</h2>'+`<div class="pills" style="margin:0 0 12px">${l.map(i=>`<button class="pill ${i.id===op?'on':''}" data-listen="${i.id}" aria-pressed="${i.id===op}">${esc(shortName(i.title))}</button>`).join('')}</div>`+(u?unitCard(u,'f'):'')})()}
+      return '<h2>وقت الفراغ</h2>'+`<div class="pills" style="margin:0 0 12px">${l.map(i=>`<button class="pill ${i.id===op?'on':''}" data-listen="${i.id}" aria-pressed="${i.id===op}">${esc(i.nick||shortName(i.title))}</button>`).join('')}</div>`+(u?unitCard(u,'f'):'')})()}
 `;
 }
 function pickSeason(months){
