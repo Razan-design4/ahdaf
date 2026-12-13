@@ -630,7 +630,7 @@ function viewAdd(){
   return `<header class="top"><div><h1>إضافة</h1><p class="sub">رابط قائمة أو مقطع، أو أكثر من رابط</p></div></header>
   <div class="card"><label class="f" for="links" style="margin-top:0">الروابط</label>
   <textarea id="links" placeholder="https://www.youtube.com/playlist?list=..."></textarea>
-  <div class="row" style="margin-top:12px"><button class="btn ghost" id="pasteBtn">الصقي</button><button class="btn" style="flex:1" id="addBtn">${ic('plus')} أضيفي ورتبيها لي</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn" style="flex:1" id="pasteBtn">${ic('plus')} الصقي وأضيفي</button><button class="btn ghost" id="addBtn">أضيفي</button></div>
   <div id="addOut" class="stack" style="margin-top:12px"></div></div>
   ${k?'':`<div class="note">عشان التطبيق يقرا القوائم كاملة ويعرف مدة كل مقطع، يحتاج "مفتاح يوتيوب" مرة وحدة. <button class="btn ghost sm" data-go="settings" style="margin-top:8px">من الإعدادات</button></div>`}
 `;
@@ -655,11 +655,9 @@ function viewSettings(){
   <label class="f" for="apikey">مفتاح يوتيوب</label><input type="text" id="apikey" dir="ltr" value="${esc(st.apiKey)}" placeholder="AIza..." autocomplete="off">
   <button class="btn block" style="margin-top:14px" id="saveSet">احفظي</button>
   ${S.lastSync?`<p class="tiny muted">آخر تحديث: ${new Date(S.lastSync).toLocaleString('ar-SA')}</p>`:''}</div>
-  <div class="card small"><h3>اختصار الآيفون (ضغطة وحدة من يوتيوب)</h3><ol class="steps">
-   <li>افتحي تطبيق <b>الاختصارات</b> واضغطي <b>+</b></li>
-   <li>من الأعلى سميه "أهداف الحياة"، وفي معلوماته فعلي <b>إظهار في ورقة المشاركة</b> واختاري الأنواع <b>عناوين URL</b> و<b>نص</b></li>
-   <li>أضيفي إجراء <b>فتح عناوين URL</b>، واكتبي فيه:<br><code>${esc(base)}?add=</code> وبعدها مباشرة اختاري المتغير <b>مدخل الاختصار</b></li>
-   <li>خلاص! من يوتيوب: مشاركة ← أهداف الحياة، ويضيفها التطبيق لحاله</li></ol></div>
+  <div class="card small"><h3>الإضافة من يوتيوب</h3><ol class="steps">
+   <li><b>مقطع مفرد:</b> في يوتيوب اضغطي <b>حفظ</b> واختاري قائمة التطبيق. يوصل لحاله.</li>
+   <li><b>قائمة كاملة:</b> <b>مشاركة</b> ← <b>نسخ الرابط</b>، وبعدها في التطبيق: <b>إضافة</b> ← <b>الصقي وأضيفي</b>.</li></ol></div>
   <div class="card"><h3>نسخة احتياطية</h3><p class="small muted" style="margin:4px 0 12px">بياناتك محفوظة في الجهاز. خذي نسخة من فترة لفترة.</p>
   <div class="row"><button class="btn ghost" style="flex:1" id="exp">${ic('down')} نزلي نسخة</button><label class="btn ghost" style="flex:1">${ic('up')} رجعي نسخة<input type="file" id="imp" accept="application/json" hidden></label></div></div>`;
 }
@@ -711,7 +709,7 @@ document.addEventListener('click',async e=>{
   if(ds.force){const it=S.items.find(i=>i.id===ds.force);it.forceOpen=true;topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();return}
   if(ds.toggle){const {it,v}=findV(ds.toggle);v.done=!v.done;v.partsDone=v.done?partsOf(v).length:0;if(itemDone(it))it.active=false;save();itemSheet(it.id);render();return}
   if(ds.del){const it=S.items.find(i=>i.id===ds.del);if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكدة؟ اضغطي مرة ثانية';return}S.items=S.items.filter(i=>i!==it);save();closeSheet();render();toast('انحذفت');return}
-  if(b.id==='pasteBtn'){try{const t=await navigator.clipboard.readText();document.getElementById('links').value=t}catch(err){toast('اضغطي مطولًا في الخانة واختاري لصق')}return}
+  if(b.id==='pasteBtn'){try{const t=await navigator.clipboard.readText();document.getElementById('links').value=t;await addMany(t)}catch(err){toast('اضغطي مطولًا في الخانة واختاري لصق، وبعدين أضيفي')}return}
   if(b.id==='addBtn'){await addMany(document.getElementById('links').value);return}
   if(b.id==='saveSet'){S.settings.inbox=document.getElementById('inbox').value.trim();S.settings.apiKey=document.getElementById('apikey').value.trim();save();toast('انحفظت');syncInbox(true);return}
   if(b.id==='exp'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ahdaf-${new Date().toISOString().slice(0,10)}.json`;a.click();return}
