@@ -265,6 +265,9 @@ function seasonMonth(t){
   return 9;
 }
 const MONTHS={7:'رجب',8:'شعبان',9:'رمضان',12:'ذو الحجة',1:'محرم'};
+// تدرج القصص: الأنبياء ثم السيرة ثم الصحابة
+function storyStage(t){t=t||'';if(/الأنبياء|الانبياء|نبي الله|عليه السلام|آدم|نوح|إبراهيم|موسى|عيسى|يوسف/.test(t))return 1;if(/الصحابة|صحابي|الصحابي|رضي الله|الخلفاء|أبو بكر|عمر بن|عثمان|خديجة|عائشة/.test(t))return 3;return 2}
+const stageOf=i=>i.topic==='seerah'?(i.stage||storyStage(i.title)):0;
 function guessLevel(text,count){
   const t=text||'';
   if(/مدارج|زاد المعاد|شرح كتاب|متن|الواسطية|الطحاوية|إحياء|الفوائد لابن القيم|تعمق|متقدم/.test(t))return 3;
@@ -343,7 +346,7 @@ function activeSeries(topic){
   let a=list.find(i=>i.active);
   if(!a&&list.length){
     // التطبيق يختار: أقل مستوى، بعدين الأقدم
-    list.sort((x,y)=>(x.level-y.level)||(x.added-y.added));
+    list.sort((x,y)=>(stageOf(x)-stageOf(y))||(x.level-y.level)||(x.added-y.added));
     a=list[0];a.active=true;save();
   }
   return a||null;
@@ -366,7 +369,7 @@ function pickFor(topics,preferShort){
   for(const tp of topics){
     const a=activeSeries(tp);
     if(a&&!lockedFor(a))return nextUnit(a);
-    let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)).sort((x,y)=>x.added-y.added);
+    let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)).sort((x,y)=>(stageOf(x)-stageOf(y))||x.added-y.added);
     if(preferShort){const sh=singles.filter(i=>(i.video.duration||0)<=MORNING_SHORT||(i.video.partsDone||0)>0);if(sh.length)singles=sh}
     if(singles.length)return nextUnit(singles[0]);
   }
@@ -579,7 +582,7 @@ function itemRow(it,showActions){
 }
 function topicSheet(id){
   const t=TOPICS[id];const items=topicItems(id);const a=activeSeries(id);
-  const queue=items.filter(i=>i.type==='series'&&i!==a&&!itemDone(i)).sort((x,y)=>(x.level-y.level)||(x.added-y.added));
+  const queue=items.filter(i=>i.type==='series'&&i!==a&&!itemDone(i)).sort((x,y)=>(stageOf(x)-stageOf(y))||(x.level-y.level)||(x.added-y.added));
   const singles=items.filter(i=>i.type==='video'&&!itemDone(i));
   const done=items.filter(itemDone);
   let h=`<h1 style="font-size:26px">${t.name}</h1>`;
