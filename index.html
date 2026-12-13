@@ -18,9 +18,9 @@
 <style>
 :root{
   --bg:#F6F1E7; --surface:#FFFDF8; --surface-2:#EFE7D7; --line:#E3D9C6;
-  --text:#1D2733; --text-2:#5B6573; --text-3:#7C8592;
+  --text:#1D2733; --text-2:#5B6573; --text-3:#646D79;
   --primary:#1F4E5F; --primary-soft:#DCE8EA; --on-primary:#fff;
-  --gold:#A8792B; --gold-soft:#F3E6CC;
+  --gold:#835B1C; --gold-soft:#F3E6CC; --gold-bar:#C0913F;
   --success:#2F7D5B; --success-soft:#DDEFE5; --danger:#B23A3A;
   --r-sm:10px; --r:14px; --r-lg:20px;
   --shadow:0 1px 2px rgba(29,39,51,.06),0 4px 16px rgba(29,39,51,.06);
@@ -30,7 +30,7 @@
   --bg:#0F1A24; --surface:#16232F; --surface-2:#1E2E3C; --line:#263949;
   --text:#EEF2F5; --text-2:#B3BEC9; --text-3:#8D99A6;
   --primary:#7FB7C6; --primary-soft:#1F3A47; --on-primary:#0F1A24;
-  --gold:#D9B26A; --gold-soft:#3A3122;
+  --gold:#D9B26A; --gold-soft:#3A3122; --gold-bar:#D9B26A;
   --success:#6CC49A; --success-soft:#1C3A2E; --danger:#E07B7B;
   --shadow:0 1px 2px rgba(0,0,0,.3);
 }}
@@ -60,11 +60,15 @@ h3{font-size:17px;margin:0;font-weight:600}
 .between{justify-content:space-between}
 .wrapf{flex-wrap:wrap}
 .stack>*+*{margin-top:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:var(--r-sm);border:none;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:16px;transition:transform .15s,opacity .15s}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:var(--r-sm);border:none;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:16px;transition:transform .15s,opacity .15s}
 .btn:active{transform:scale(.97);opacity:.85}
 .btn.light{background:#fff;color:#163B48}
 .btn.ghost{background:var(--surface-2);color:var(--text)}
 .hero .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.iconbtn.onhero{background:rgba(255,255,255,.14);color:#fff}
+.dayrow .ln{display:flex;gap:8px;align-items:center;font-size:15px;line-height:1.5}
+.dayrow .ln svg.i{width:16px;height:16px;color:var(--text-3)}
+.li.today{background:var(--gold-soft)}
 .btn.block{width:100%}
 .btn.sm{min-height:40px;padding:0 14px;font-size:15px}
 .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
@@ -73,7 +77,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .flip{transform:scaleX(-1)}
 .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .hero .bar{background:rgba(255,255,255,.18)}
-.bar>i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .3s}
+.bar>i{display:block;height:100%;background:var(--gold-bar);border-radius:99px;transition:width .3s}
 .part{margin-top:12px;padding:12px 14px;border-radius:var(--r);background:rgba(255,255,255,.1);font-size:15px}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-bottom:14px}
 .li{display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;background:none;width:100%;text-align:start;min-height:56px}
@@ -228,8 +232,8 @@ function hParts(d=new Date()){try{const p=new Intl.DateTimeFormat('en-u-ca-islam
 function daysUntil(month){const t=new Date();for(let i=1;i<400;i++){const d=new Date(t);d.setDate(t.getDate()+i);const h=hParts(d);if(h.m===month&&h.d===1)return i}return 0}
 function season(){
   const h=hParts();
-  if(h.m===7||h.m===8){const n=daysUntil(9);return {title:h.m===7?'رجب، بداية الاستعداد 🌙':'شعبان، تجهيز القلب لرمضان 🌙',sub:`باقي ${N(n)} يوم على رمضان إن شاء الله`,pct:Math.max(0,Math.min(1,1-n/60))}}
-  if(h.m===9)return {title:'رمضان مبارك 🌙',sub:h.d>=21?'العشر الأواخر، اجتهدي فيها':`اليوم ${N(h.d)} من رمضان`,pct:h.d/30};
+  if(h.m===7||h.m===8){const n=daysUntil(9);return {title:h.m===7?'رجب، بداية الاستعداد':'شعبان، تجهيز القلب لرمضان',sub:`باقي ${N(n)} يوم على رمضان إن شاء الله`,pct:Math.max(0,Math.min(1,1-n/60))}}
+  if(h.m===9)return {title:'رمضان مبارك',sub:h.d>=21?'العشر الأواخر، اجتهدي فيها':`اليوم ${N(h.d)} من رمضان`,pct:h.d/30};
   if(h.m===12&&h.d<=10)return {title:'العشر الأوائل من ذي الحجة',sub:`اليوم ${N(h.d)} من العشر`,pct:h.d/10};
   if(h.m===1&&h.d<=10)return {title:'محرم وعاشوراء',sub:h.d<10?`باقي ${N(10-h.d)} أيام على عاشوراء`:'اليوم عاشوراء',pct:h.d/10};
   return null;
@@ -470,11 +474,11 @@ function unitCard(u,kind){
     ${partTxt}
     ${ser?`<div style="margin-top:14px"><div class="row between small"><span>${esc(it.title)}</span><span>${N(Math.round(p.pct*100))}٪</span></div><div class="bar"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${eta(it)}</div></div>`:''}
     ${v.note?`<div class="note">${ic('pen')} ${esc(v.note)}</div>`:''}
-    <div class="row wrapf" style="margin-top:16px">
+    <div class="row" style="margin-top:16px">
       <a class="btn ${hero?'light':''}" style="text-decoration:none;flex:1" href="${ytLink(v.id,part.from)}" target="_blank" rel="noopener">${ic('play')} شغّلي</a>
-      <button class="btn ${hero?'light':''}" style="flex:1" data-done="${it.id}|${v.id}">${ic('check')} خلصت${multi?' الجزء':''}</button>
+      <button class="btn ghost" style="flex:1" data-done="${it.id}|${v.id}">${ic('check')} خلصت</button>
+      <button class="iconbtn ${hero?'onhero':''}" style="width:48px;height:48px" data-note="${it.id}|${v.id}" aria-label="ملاحظة">${ic('pen')}</button>
     </div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-note="${it.id}|${v.id}">${ic('pen')} ملاحظة</button></div>
   </div>`;
 }
 function emptyCard(kind,topics){
@@ -599,11 +603,13 @@ function viewWeek(){
   const d=new Date().getDay();
   const order=[6,0,1,2,3,4,5];
   const nm=l=>l[0]==='@joy'?'منوع من مقاطعك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
-  return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري. اضغطي على أي مساء وغيريه 🤍</p></div></header>
-  <div class="card" style="padding:6px 8px"><table class="table"><thead><tr><th>اليوم</th><th>${ic('sun')} الصبح</th><th>${ic('moon')} المساء</th></tr></thead><tbody>
-  ${order.map(i=>`<tr class="${i===d?'today':''}"><td>${DAYS[i]}</td><td>${nm(SCHEDULE[i].m)}</td><td><button class="pill" style="min-height:36px;padding:4px 12px;font-size:14px" data-eve="${i}">${nm(eveningOf(i))} ${ic('pen')}</button></td></tr>`).join('')}
-  </tbody></table></div>
-  <div class="card small"><b>القاعدة الذهبية 🤍</b><br>شي واحد أساسي باليوم بس. المساء إذا فضيتي. وإذا فاتك يوم، ما يتراكم عليك شي.</div>`;
+  return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري</p></div></header>
+  <div class="list">${order.map(i=>`<button class="li dayrow ${i===d?'today':''}" data-eve="${i}" aria-label="عدلي مساء ${DAYS[i]}">
+    <span class="grow"><div class="t">${DAYS[i]}${i===d?' <span class="chip gold" style="margin-inline-start:6px">اليوم</span>':''}</div>
+    <div class="ln">${ic('sun')}<span>${nm(SCHEDULE[i].m)}</span></div>
+    <div class="ln muted">${ic('moon')}<span>${nm(eveningOf(i))}</span></div></span>${ic('chev')}</button>`).join('')}</div>
+  <p class="small muted" style="margin:-4px 4px 16px">اضغطي على أي يوم وغيري مساه.</p>
+  <div class="card small"><b>القاعدة الذهبية</b><br>شي واحد أساسي باليوم بس. المساء إذا فضيتي. وإذا فاتك يوم، ما يتراكم عليك شي.</div>`;
 }
 function viewSettings(){
   const st=S.settings;const base=location.href.split(/[?#]/)[0];
@@ -655,7 +661,7 @@ document.addEventListener('click',async e=>{
   if('review' in ds){reviewSheet();return}
   if('allok' in ds){S.items.forEach(i=>i.confirmed=true);save();closeSheet();render();toast('تمام 🤍');return}
   if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
-    openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">${ic('star')} منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
+    openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
   if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
   if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
   if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
