@@ -210,6 +210,7 @@ function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 function mergeCustom(){(S.custom||[]).forEach(c=>{TOPICS[c.id]={name:c.name,sec:'joy',icon:'star',kw:c.kw||[]}})}
 mergeCustom();
 // المساء: اختيارها هي لكل يوم، وإلا التطبيق يختار
+function morningOf(d){const m=SCHEDULE[d].m;const di=S.items&&S.items.find(i=>i.id===S.daily&&!itemDone(i));if(di&&m[0]===di.topic&&FOUNDATION.includes(di.topic))return FOUNDATION.filter(t=>t!==di.topic&&!['quran'].includes(t)).slice(0,2);return m}
 function eveningOf(d){const c=(S.evening||{})[d];if(c&&TOPICS[c])return [c,'@joy'];return SCHEDULE[d].e}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 
@@ -318,7 +319,14 @@ function itemProgress(it){
 }
 const itemDone=it=>videosOf(it).every(vDone);
 function joyTopics(){return Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy'&&topicItems(t).some(i=>!itemDone(i)))}
-function joyRotated(){const l=joyTopics();if(!l.length)return l;const k=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%l.length;return l.slice(k).concat(l.slice(0,k))}
+// تنويع: الموضوع اللي ما شفتيه من زمان يطلع أول، واللي شفتيه أمس يتأخر
+function lastSeen(t){let m=0;topicItems(t).forEach(i=>videosOf(i).forEach(v=>{if(v.doneAt&&v.doneAt>m)m=v.doneAt;if(v.partAt&&v.partAt>m)m=v.partAt}));return m}
+function joyRotated(){
+  const today=new Date().toDateString();
+  const pinnedTomorrow=(S.evening||{})[(new Date().getDay()+1)%7];
+  return joyTopics().map(t=>{let ls=lastSeen(t);if(ls&&new Date(ls).toDateString()===today)ls=0;return {t,ls}})
+    .sort((a,b)=>(a.t===pinnedTomorrow)-(b.t===pinnedTomorrow)||a.ls-b.ls).map(x=>x.t);
+}
 function slotsPerWeek(topic){if(TOPICS[topic]&&TOPICS[topic].sec==='joy'){const fixed=Object.values(S.evening||{}).filter(x=>x===topic).length;return Math.max(1,fixed||Math.floor(6/Math.max(1,joyTopics().length)))}let n=0;for(const d in SCHEDULE){if(SCHEDULE[d].m.includes(topic)||SCHEDULE[d].e[0]===topic)n++}return Math.max(1,n)}
 function eta(it){
   const p=itemProgress(it);const left=p.tot-p.dn;if(left<=0)return '';
@@ -505,13 +513,14 @@ function emptyCard(kind,topics){
 function viewToday(){
   const d=new Date().getDay(),sc=SCHEDULE[d];
   const ev=eveningOf(d);
-  const m=pickFor(sc.m,true),e=pickFor(ev,false);
+  const mo=morningOf(d);
+  const m=pickFor(mo,true),e=pickFor(ev,false);
   const doneToday=S.doneLog.filter(x=>new Date(x).toDateString()===new Date().toDateString()).length;
   const morningName=d===5?'يوم الجمعة 🤍':d===6?'يوم السبت، خفيف':'';
   return `<header class="top"><div><h1>يومك</h1><p class="sub">${DAYS[d]} ${hijri()}<br>${greg()} م${morningName?` · ${morningName}`:''}</p></div>
     <button class="iconbtn" data-sync aria-label="تحديث">${ic('refresh')}</button></header>
     ${(()=>{const n=S.items.filter(i=>!i.confirmed).length;return n?`<button class="card li" style="margin-bottom:14px" data-review><span class="dot gold">${ic('list')}</span><span class="grow"><div class="t">رتبت لك ${N(n)} ${n>2&&n<11?'مقاطع':'مقطع'} جديد</div><div class="s">كلها في أماكنها، شوفيها إذا تبين تصححين شي</div></span>${ic('chev')}</button>`:''})()}
-    ${m?unitCard(m,'m'):emptyCard('m',sc.m)}
+    ${m?unitCard(m,'m'):emptyCard('m',mo)}
     ${(()=>{const di=S.items.find(i=>i.id===S.daily&&!itemDone(i));if(!di||(m&&m.it===di))return '';return unitCard(nextUnit(di),'d')})()}
     ${seasonCard()}
     <h2>المساء</h2>
@@ -619,7 +628,7 @@ function viewWeek(){
   return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري</p></div></header>
   <div class="list">${order.map(i=>`<button class="li dayrow ${i===d?'today':''}" data-eve="${i}" aria-label="عدلي مساء ${DAYS[i]}">
     <span class="grow"><div class="row" style="gap:8px;margin-bottom:6px"><span class="daytag d${i} ${i===d?'on':''}">${DAYS[i]}</span>${i===d?'<span class="tiny" style="color:var(--gold);font-weight:600">اليوم</span>':''}</div>
-    <div class="ln">${ic('sun')}<span>${nm(SCHEDULE[i].m)}</span></div>
+    <div class="ln">${ic('sun')}<span>${nm(morningOf(i))}</span></div>${S.daily&&S.items.some(x=>x.id===S.daily&&!itemDone(x))?`<div class="ln">${ic('star')}<span>${esc(S.items.find(x=>x.id===S.daily).title)}</span></div>`:''}
     <div class="ln muted">${ic('moon')}<span>${nm(eveningOf(i))}</span></div></span>${ic('chev')}</button>`).join('')}</div>
   <p class="small muted" style="margin:-4px 4px 16px">اضغطي على أي يوم وغيري مساه.</p>
   <div class="card small"><b>القاعدة الذهبية</b><br>شي واحد أساسي باليوم بس. المساء إذا فضيتي. وإذا فاتك يوم، ما يتراكم عليك شي.</div>`;
@@ -657,7 +666,7 @@ document.addEventListener('click',async e=>{
   if(ds.go){closeSheet();go(ds.go);return}
   if('sync' in ds){toast('أحدّث…');await syncInbox(true);return}
   if(ds.more){td().more.push(ds.more);save();render();return}
-  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const kind=ds.done.split('|')[2];if(kind){const t=td();t.done.push(kind);t.more=t.more.filter(k=>k!==kind)}const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
+  if(ds.done){const {it,v}=findV(ds.done);if(!v)return;const kind=ds.done.split('|')[2];if(kind){const t=td();t.done.push(kind);t.more=t.more.filter(k=>k!==kind)}const parts=partsOf(v);v.partsDone=(v.partsDone||0)+1;v.partAt=Date.now();if(v.partsDone>=parts.length){v.done=true;v.doneAt=Date.now()}
     S.doneLog.push(Date.now());S.doneLog=S.doneLog.slice(-200);
     if(itemDone(it)){it.active=false;toast('ما شاء الله! خلصتيها كاملة 🎉')}else toast(v.done?'أحسنتِ ✓':'تمام، الجزء الجاي جاهز لك');
     save();render();return}
