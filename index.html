@@ -167,7 +167,7 @@ const SECTIONS=[
  {id:'joy',name:'متعة وثقافة',hint:'المساء، اختياري'}
 ];
 const TOPICS={
- asma:{name:'أسماء الله الحسنى',sec:'iman',icon:'star',kw:['أسماء الله','اسماء الله','الأسماء الحسنى','الاسماء الحسنى','اسم الله','الرحمن','الرحيم','اللطيف','الودود','الكريم','الحليم','الغفور']},
+ asma:{name:'أسماء الله الحسنى',sec:'iman',icon:'star',kw:['تعرف عليه','تعرّف عليه','أسماء الله','اسماء الله','الأسماء الحسنى','الاسماء الحسنى','اسم الله','الرحمن','الرحيم','اللطيف','الودود','الكريم','الحليم','الغفور']},
  tawheed:{name:'التوحيد والعقيدة',sec:'iman',icon:'heart',kw:['توحيد','التوحيد','عقيدة','العقيدة','معرفة الله','الإيمان بالله','الايمان','أركان الإيمان','القدر','الواسطية','الطحاوية']},
  quran:{name:'القرآن',sec:'iman',icon:'book',kw:['تدبر','تفسير','سورة','القرآن','القران','آية','ايات','آيات','جزء عم','تلاوة']},
  salah:{name:'الصلاة والأذكار',sec:'iman',icon:'sun',kw:['الصلاة','صلاة','الخشوع','الوضوء','أذكار','اذكار','الذكر','الدعاء','دعاء','الصيام','الزكاة','العبادة','عبادات','قيام الليل']},
@@ -963,6 +963,7 @@ async function addMany(text){
     S.items.forEach(it=>{const before=JSON.stringify((it.videos||[]).map(v=>v.id));cleanSeries(it);if(before!==JSON.stringify((it.videos||[]).map(v=>v.id)))ch=true;
       if(it.topic==='season'&&guessTopic(it.title)!=='season'){it.topic=guessBy(it.title,'');if(it.topic==='season')it.topic='free';it.confirmed=false;it.active=false;ch=true}});
     const nb=S.items.length;S.items=S.items.filter(i=>i.type!=='video'||i.video.done||!isShort(i.video));if(S.items.length!==nb)ch=true;
+    if(!S.fx1){S.items.forEach(it=>{if(/تعر[ّ]?ف عليه/.test(it.title||'')||(it.videos||[]).some(v=>/تعر[ّ]?ف عليه/.test(v.title||''))){it.topic='asma';it.confirmed=true}});S.fx1=1;ch=true}
     if(ch)save()})();
   if(groupSingles())render();
   render();
