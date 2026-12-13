@@ -569,7 +569,7 @@ function viewTopics(){
   let h=`<header class="top"><div><h1>المواضيع</h1><p class="sub">في كل موضوع سلسلة وحدة تمشين عليها، والباقي ينتظر</p></div></header>
   <div class="list"><button class="li" data-fawaid><span class="dot gold">${ic('heart')}</span><span class="grow"><div class="t">دفتر فوائدي</div><div class="s">${(S.fawaid||[]).length?N(S.fawaid.length)+' فائدة':'اللي لمسك من كل حلقة'}</div></span>${ic('chev')}</button></div>`;
   for(const sec of SECTIONS){
-    h+=`<h2>${sec.name} <span class="small muted">· ${sec.hint}</span></h2><div class="list">`;
+    h+=`<h2>${sec.name} <span class="small muted">(${sec.hint})</span></h2><div class="list">`;
     for(const id in TOPICS){
       const t=TOPICS[id];if(t.sec!==sec.id)continue;
       const items=topicItems(id);const a=activeSeries(id);
@@ -601,7 +601,7 @@ function topicSheet(id){
     <div class="title-lg">${esc(a.title)}</div><div class="muted small">${esc(a.channel)}</div>
     <div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${eta(a)}</div>
     <div class="row wrapf" style="margin-top:12px"><button class="btn ghost sm" data-item="${a.id}">التفاصيل</button></div></div>`}
-  if(queue.length)h+=`<h2>التالي <span class="small muted">· ${N(queue.length)} بالانتظار</span></h2><p class="small muted" style="margin-top:-6px">مرتبة من الأسهل للأعمق. ما تحتاجين تفكرين فيها الحين 🤍</p><details><summary class="btn ghost sm">وريني الطابور</summary><div class="list" style="margin-top:10px">${queue.map(i=>itemRow(i)).join('')}</div></details>`;
+  if(queue.length)h+=`<h2>التالي <span class="small muted">(${N(queue.length)} بالانتظار)</span></h2><p class="small muted" style="margin-top:-6px">مرتبة من الأسهل للأعمق. ما تحتاجين تفكرين فيها الحين 🤍</p><details><summary class="btn ghost sm">وريني الطابور</summary><div class="list" style="margin-top:10px">${queue.map(i=>itemRow(i)).join('')}</div></details>`;
   if(singles.length)h+=`<h2>مقاطع مفردة</h2><div class="list">${singles.map(i=>itemRow(i)).join('')}</div>`;
   const tf=(S.fawaid||[]).filter(f=>f.topic===id);
   if(tf.length)h+=`<h2>فوائدك هنا</h2><div class="list">${tf.slice(0,5).map(faidaRow).join('')}</div>`;
@@ -749,7 +749,7 @@ function fawaidSheet(){
   let h=`<h1 style="font-size:26px">دفتر فوائدي</h1><p class="sub">اللي لمسك من كل حلقة، مرتب حسب الموضوع</p>`;
   if(!l.length)h+=`<div class="empty"><div class="big">الدفتر فاضي</div><p>بعد ما تخلصين أي حلقة، اكتبي سطر عن أكثر شي لمسك، ويتجمع هنا.</p></div>`;
   const by={};l.forEach(f=>(by[f.topic]=by[f.topic]||[]).push(f));
-  for(const t in by)h+=`<h2>${esc((TOPICS[t]||{name:'منوع'}).name)} <span class="small muted">· ${N(by[t].length)}</span></h2><div class="list">${by[t].map(faidaRow).join('')}</div>`;
+  for(const t in by)h+=`<h2>${esc((TOPICS[t]||{name:'منوع'}).name)} <span class="chip">${N(by[t].length)}</span></h2><div class="list">${by[t].map(faidaRow).join('')}</div>`;
   openSheet(h);
 }
 function weekSummary(){
