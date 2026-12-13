@@ -486,9 +486,16 @@ async function syncInbox(manual){
   try{
     const ids=[];let page='';
     do{const j=await api('playlistItems',{part:'contentDetails',playlistId:p.id,maxResults:50,...(page?{pageToken:page}:{})});j.items.forEach(x=>ids.push(x.contentDetails.videoId));page=j.nextPageToken||''}while(page&&ids.length<1000);
-    const have=new Set(S.items.filter(i=>i.type==='video').map(i=>i.video.id));
+    S.seen=S.seen||[];
+    const have=new Set([...S.seen,...S.items.flatMap(i=>videosOf(i).map(v=>v.id)),...S.items.filter(i=>i.pid).map(i=>'pl:'+i.pid)]);
     const fresh=ids.filter(id=>!have.has(id));
-    let n=0;for(const id of fresh){const r=await addLink('https://youtu.be/'+id);if(r.ok)n++}
+    let n=0;for(const id of fresh){S.seen.push(id);const r=await addLink('https://youtu.be/'+id);if(r.ok)n++}
+    // روابط السلاسل اللي تحطينها في وصف القائمة (من اللابتوب مثلًا)
+    try{const meta=await api('playlists',{part:'snippet',id:p.id});const desc=(meta.items[0]&&meta.items[0].snippet.description)||'';
+      const links=desc.match(/https?:\/\/\S+/g)||[];
+      for(const l of links){const q=parseYT(l);if(!q)continue;const key=q.kind==='playlist'?'pl:'+q.id:q.id;if(have.has(key)||S.seen.includes(key))continue;S.seen.push(key);const r=await addLink(l);if(r.ok)n++}
+    }catch(e){}
+    S.seen=S.seen.slice(-3000);
     S.lastSync=Date.now();groupSingles();save();
     if(n)toast(`وصلت ${N(n)} مقاطع جديدة ورتبتها لك`);else if(manual)toast('ما فيه جديد في القائمة');
     render();
