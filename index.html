@@ -598,7 +598,7 @@ function viewAdd(){
 function viewWeek(){
   const d=new Date().getDay();
   const order=[6,0,1,2,3,4,5];
-  const nm=l=>l[0]==='@joy'?'يختار لك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
+  const nm=l=>l[0]==='@joy'?'منوع من مقاطعك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
   return `<header class="top"><div><h1>الجدول</h1><p class="sub">الصبح للتأسيس، والمساء اختياري. اضغطي على أي مساء وغيريه 🤍</p></div></header>
   <div class="card" style="padding:6px 8px"><table class="table"><thead><tr><th>اليوم</th><th>${ic('sun')} الصبح</th><th>${ic('moon')} المساء</th></tr></thead><tbody>
   ${order.map(i=>`<tr class="${i===d?'today':''}"><td>${DAYS[i]}</td><td>${nm(SCHEDULE[i].m)}</td><td><button class="pill" style="min-height:36px;padding:4px 12px;font-size:14px" data-eve="${i}">${nm(eveningOf(i))} ${ic('pen')}</button></td></tr>`).join('')}
@@ -655,7 +655,7 @@ document.addEventListener('click',async e=>{
   if('review' in ds){reviewSheet();return}
   if('allok' in ds){S.items.forEach(i=>i.confirmed=true);save();closeSheet();render();toast('تمام 🤍');return}
   if(ds.eve){const d=+ds.eve;const cur=(S.evening||{})[d]||'';const opts=Object.keys(TOPICS).filter(t=>TOPICS[t].sec==='joy');
-    openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">${ic('star')} اختار لي من مقاطعي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
+    openSheet(`<h1 style="font-size:24px">مساء ${DAYS[d]}</h1><p class="sub">وش تبين يكون؟</p><div class="pills" style="margin-top:12px"><button class="pill ${!cur?'on':''}" data-seteve="${d}|">${ic('star')} منوع من مقاطعي، كل يوم شي</button>${d===6?'':''}${opts.map(t=>`<button class="pill ${cur===t?'on':''}" data-seteve="${d}|${t}">${TOPICS[t].name}</button>`).join('')}${d===6?`<button class="pill ${cur==='raqaiq'?'on':''}" data-seteve="${d}|raqaiq">رقائق (مدارج السالكين)</button>`:''}</div><p class="small muted" style="margin-top:12px">إذا الموضوع اللي اخترتيه فاضي أو خلص، أختار لك من مقاطعك الثانية.</p>`);return}
   if(ds.seteve!==undefined){const [d,t]=ds.seteve.split('|');S.evening=S.evening||{};if(t)S.evening[d]=t;else delete S.evening[d];save();closeSheet();render();toast('تمام، تغير');return}
   if(ds.setlevel){const [id,l]=ds.setlevel.split('|');const it=S.items.find(i=>i.id===id);it.level=+l;save();itemSheet(id);render();return}
   if(ds.activate){const it=S.items.find(i=>i.id===ds.activate);topicItems(it.topic).forEach(i=>i.active=false);it.active=true;save();itemSheet(it.id);render();toast('صارت هي اللي تمشين عليها');return}
