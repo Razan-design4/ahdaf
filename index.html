@@ -640,9 +640,10 @@ function viewWeek(){
   const order=[6,0,1,2,3,4,5];
   const nm=l=>l[0]==='@joy'?'منوع من مقاطعك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
   return `<header class="top"><div><h1>الجدول</h1></div></header>
+  ${(()=>{const di=S.items.find(x=>x.id===S.daily&&!itemDone(x));return di?`<div class="list"><div class="li"><span class="dot gold">${ic('star')}</span><span class="grow"><div class="t">كل يوم</div><div class="s">${esc(di.title)}</div></span></div></div>`:''})()}
   <div class="list">${order.map(i=>`<button class="li dayrow ${i===d?'today':''}" data-eve="${i}" aria-label="عدلي مساء ${DAYS[i]}">
     <span class="grow"><div class="row" style="gap:8px;margin-bottom:6px"><span class="daytag d${i} ${i===d?'on':''}">${DAYS[i]}</span>${i===d?'<span class="tiny" style="color:var(--gold);font-weight:600">اليوم</span>':''}</div>
-    <div class="ln">${ic('sun')}<span>${nm(morningOf(i))}</span></div>${S.daily&&S.items.some(x=>x.id===S.daily&&!itemDone(x))?`<div class="ln">${ic('star')}<span>${esc(S.items.find(x=>x.id===S.daily).title)}</span></div>`:''}
+    <div class="ln">${ic('sun')}<span>${nm(morningOf(i))}</span></div>
     <div class="ln muted">${ic('moon')}<span>${nm(eveningOf(i))}</span></div></span>${ic('chev')}</button>`).join('')}</div>
 `;
 }
