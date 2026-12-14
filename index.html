@@ -475,13 +475,15 @@ const MY_CHANNELS=[
   {key:'taj2',nick:'صفاء',handle:'@'+decodeURIComponent('%D8%A7%D9%84%D8%A7%D8%A8%D8%B0%D9%83%D8%B1%D8%A7%D9%84%D9%84%D9%87%D8%AA%D8%B7%D9%85%D8%A6%D9%86%D8%A7%D9%84%D9%82%D9%84%D9%88%D8%A8-%D9%861%D9%86'),video:'عظمة تاج الذكر محمد السعودي',check:'تاج الذكر'}
 ];
 // من وين تبدأ كل قناة (اللي قبله محسوب إنها خلصته)
-const MY_STARTS=['عظمة تاج الذكر','سورة الإخلاص كنز عظيم'];
+const MY_STARTS=[{t:'عظمة تاج الذكر',k:'taj#2'},{t:'سورة الإخلاص كنز عظيم',k:'ikh'}];
 function applyStarts(){
-  S.starts=S.starts||{};let ch=false;
-  MY_STARTS.forEach(t=>{if(S.starts[t])return;
+  S.starts=S.starts||{};let ch=false;const today=new Date().toDateString();
+  MY_STARTS.forEach(({t,k:key})=>{if(S.starts[key])return;
     for(const it of S.items.filter(i=>i.chId)){const k=it.videos.findIndex(v=>(v.title||'').includes(t));
-      if(k<0)continue;it.videos.forEach((v,i)=>{if(i<k&&!v.done){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}});
-      S.starts[t]=1;ch=true;break}});
+      if(k<0)continue;
+      it.videos.forEach((v,i)=>{if(i<k){if(!v.done){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}}
+        else if(v.done&&new Date(v.doneAt||0).toDateString()!==today){v.done=false;v.partsDone=0;delete v.doneAt}});
+      S.starts[key]=1;ch=true;break}});
   if(ch){save();render()}
 }
 async function seedChannels(){
