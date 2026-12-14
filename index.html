@@ -476,11 +476,11 @@ const MY_CHANNELS=[
 ];
 // من وين تبدأ كل قناة (اللي قبله محسوب إنها خلصته)
 const normT=t=>String(t||'').replace(/[\u064B-\u065F\u0670\u0640\u200c-\u200f]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ');
-const MY_STARTS=[{t:'عظمة تاج الذكر',k:'taj#3'},{t:'سورة الإخلاص كنز عظيم',k:'ikh'}];
+const MY_STARTS=[{t:['السعودي','عظمة تاج الذكر','لا يتخيلها'],k:'taj#4'},{t:['سورة الإخلاص كنز عظيم'],k:'ikh'}];
 function applyStarts(){
   S.starts=S.starts||{};let ch=false;const today=new Date().toDateString();
   MY_STARTS.forEach(({t,k:key})=>{if(S.starts[key])return;
-    for(const it of S.items.filter(i=>i.chId)){const k=it.videos.findIndex(v=>normT(v.title).includes(normT(t)));
+    for(const it of S.items.filter(i=>i.chId)){const k=it.videos.findIndex(v=>t.every(w=>normT(v.title).includes(normT(w))));
       if(k<0)continue;
       it.videos.forEach((v,i)=>{if(i<k){if(!v.done){v.done=true;v.partsDone=partsOf(v).length;v.doneAt=Date.now()-864e5}}
         else if(v.done&&new Date(v.doneAt||0).toDateString()!==today){v.done=false;v.partsDone=0;delete v.doneAt}});
