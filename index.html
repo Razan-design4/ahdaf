@@ -963,7 +963,7 @@ function roomsHtml(){return `<h2>حالة البيت</h2><div class="list">${ROO
 function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date.now()-roomLast(id))/864e5);
   openSheet(`<h1 style="font-size:24px">${r.name}</h1><p class="sub">${d<1?'نظفتيها اليوم':'آخر تنظيف قبل '+N(d)+(d===1?' يوم':' أيام')}</p>
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
-const SMALL=['درج أو رف واحد من المطبخ','فرز ١٠ أغراض من الصالة اللي فوق','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
+const SMALL=['درج أو رف واحد من المطبخ','الصالة اللي فوق: نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
 function smallToday(){const p=curProject();if(!p||p.id!=='room')return null;const n=Math.floor(Date.now()/864e5);return SMALL[n%SMALL.length]}
 function cleanClick(b,ds){
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
