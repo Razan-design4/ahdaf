@@ -142,6 +142,8 @@ body.notabs .wrap{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 .hw{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:start;background:none;border:none;color:#fff;font-size:15px;line-height:1.6;padding:8px 6px;min-height:44px}
 .hw .ck2{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;margin-top:2px}
 .hw .ck2 svg.i{width:16px;height:16px}
+.hchip{border:none;background:rgba(217,178,106,.18);color:var(--gold);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}
+.howl{margin:0;padding-inline-start:20px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -941,10 +943,10 @@ function viewClean(){
     h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${ts.length>1?'خطوات اليوم':'خطوة اليوم'}، ${esc(p.name)}</span>
      
      <div class="steps">${ts.map(x=>{const hw=howOf(x.t);const sub=(c.sub||{})[cKey(p.id,x.i)]||[];
-       return `<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`+(hw?`<div class="how"><div class="small" style="opacity:.85;margin:2px 4px 6px">الطريقة ${N(sub.length)}/${N(hw.length)}</div>${hw.map((h,j)=>{const on=sub.includes(j);return `<button class="hw" data-chow="${p.id}|${x.i}|${j}" aria-pressed="${on}"><span class="ck2">${on?ic('check'):''}</span><span style="${on?'text-decoration:line-through;opacity:.65':''}">${esc(h)}</span></button>`}).join('')}</div>`:'')}).join('')}</div>
+       return `<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`+hackChips(x.t)+(hw?`<div class="how"><div class="small" style="opacity:.85;margin:2px 4px 6px">الطريقة ${N(sub.length)}/${N(hw.length)}</div>${hw.map((h,j)=>{const on=sub.includes(j);return `<button class="hw" data-chow="${p.id}|${x.i}|${j}" aria-pressed="${on}"><span class="ck2">${on?ic('check'):''}</span><span style="${on?'text-decoration:line-through;opacity:.65':''}">${esc(h)}</span></button>`}).join('')}</div>`:'')}).join('')}</div>
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
-  if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
+  if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`+hackChips(T.extra.map(x=>x.t).join(' '))}
   {const sm=smallToday();if(sm){const on=c.day.ticks.includes('small');h+=`<h2>إذا عندك طاقة</h2><div class="list"><button class="li" data-ctick="small" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(sm)}</div><div class="s">اختياري</div></span></button></div>`}}
   h+=roomsHtml();
   // إذا فيه
@@ -953,6 +955,7 @@ function viewClean(){
   if(iron){const today=new Date(iron.at).toDateString()===new Date().toDateString();
     h+=`<div class="card" style="margin-top:14px;padding:14px 16px"><div class="row between"><span class="grow"><div class="t" style="font-weight:600">الكوي</div><div class="small muted">${today?'اختياري اليوم، وإذا ما مداك يذكرك بكرة':'غسيل '+(iron.who==='fam'?'أهلك':'ملابسك')+' ينتظر الكوي'}</div></span><button class="btn sm" data-ciron>${ic('check')} كويت</button></div></div>`}
   // الحملة
+  h+=`<div class="list" style="margin-top:24px"><button class="li" data-hacks><span class="dot gold">💡</span><span class="grow"><div class="t">هاكاتي</div><div class="s">${N(hacks().length)} هاك محفوظ</div></span>${ic('chev')}</button></div>`;
   h+=`<h2>الحملة</h2><div class="list">${CLEAN_PROJECTS.map(p=>{const dn=p.steps.filter((_,i)=>c.done[cKey(p.id,i)]).length;const all=p.steps.length;const cur=curProject()===p;
     return `<button class="li" data-cproj="${p.id}"><span class="dot ${all&&dn===all?'gold':''}">${all&&dn===all?ic('check'):ic('home')}</span><span class="grow"><div class="t">${esc(p.name)}${cur?' <span class="chip" style="margin-inline-start:6px">الحين</span>':''}</div><div class="s">${p.free?(dn?'خلصت':'على راحتك'):all?`${N(dn)} من ${N(all)}`:'بعدين نقسمها'}</div></span>${ic('chev')}</button>`}).join('')}</div>`;
   return h}
@@ -973,9 +976,45 @@ function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
 const SMALL=['درج أو رف واحد من المطبخ','الصالة اللي فوق: نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
 function smallToday(){const p=curProject();if(!p||p.id!=='room')return null;const n=Math.floor(Date.now()/864e5);return SMALL[n%SMALL.length]}
-const HOW={'ركن النوم':['الصبح: شيلي كل طبقات السرير ودخليها الغسالة','رشي بيكربونات الصوديوم على المرتبة، وتتركينها ١–٣ ساعات','وهي تاخذ وقتها: رتبي الكومودينة ونظفي تحت السرير وحوله','كنسي المرتبة','المنشر وورا الباب','انشري الغسيل، ولما ينشف رتبي السرير ✨']};
+const HOW={'ركن النوم':['الصبح: شيلي كل طبقات السرير ودخليها الغسالة','رشي بيكربونات الصوديوم على المرتبة، وتتركينها ١–٣ ساعات','وهي تاخذ وقتها: رتبي الكومودينة ونظفي تحت السرير وحوله','كنسي المرتبة','المنشر وورا الباب','انشري أغطية السرير اللي غسلتيها، ولما تنشف رتبي السرير فيها ✨']};
 const howOf=t=>{const k=Object.keys(HOW).find(k=>String(t).includes(k));return k?HOW[k]:null};
+const HPLACES={'الأسطح':['أسطح','الأسطح','سطح','مكتب','طاولة','تسريحة','كومودينة'],'المطبخ':['مطبخ','فرن','مغسلة','مايكرويف'],'الثلاجة':['ثلاجة'],'الحمام':['حمام'],'السرير والفرش':['مرتبة','سرير','فرش','كنب','جلسة','لباد','بطاني'],'الملابس والبقع':['ملابس','غسيل','بقع','عباي'],'الأرضيات':['أرضية','الأرضية','زوايا','سجاد'],'الزجاج والمرايات':['دريشة','مراية','زجاج','تلفزيون'],'الأجهزة':['غسالة','مكنسة'],'ثاني':[]};
+function hacks(){if(!S.hacks)S.hacks=[{id:'h1',title:'تنظيف الأسطح',place:'الأسطح',items:'بيكربونات، وخل، وماء حار',how:'',link:'',added:Date.now()}];return S.hacks}
+function hacksFor(t){t=String(t||'');return hacks().filter(h=>(HPLACES[h.place]||[]).some(w=>t.includes(w)))}
+function hackChips(t){const l=hacksFor(t);return l.length?`<div class="row wrapf" style="gap:6px;margin-top:8px">${l.map(h=>`<button class="hchip" data-hview="${h.id}">💡 ${esc(h.title)}</button>`).join('')}</div>`:''}
+function hacksSheet(){const l=hacks();const by={};l.forEach(h=>(by[h.place]=by[h.place]||[]).push(h));
+  openSheet(`<h1 style="font-size:24px">هاكاتي</h1><p class="sub">تطلع لك لحالها مع المهمة اللي تناسبها</p>
+   <button class="btn block" style="margin-top:12px" data-hadd>${ic('plus')} أضيفي هاك</button>
+   ${Object.keys(by).map(pl=>`<h2 style="font-size:17px">${esc(pl)}</h2><div class="list">${by[pl].map(h=>`<button class="li" data-hview="${h.id}"><span class="grow"><div class="t">${esc(h.title)}</div>${h.items?`<div class="s">${esc(h.items)}</div>`:''}</span>${ic('chev')}</button>`).join('')}</div>`).join('')}`,'hacks')}
+function hackForm(id){const h=id?hacks().find(x=>x.id===id):{title:'',place:'الأسطح',items:'',how:'',link:''};window._hp=h.place;
+  openSheet(`<h1 style="font-size:24px">${id?'عدلي الهاك':'هاك جديد'}</h1>
+   <label class="f" for="hT">اسمه</label><input type="text" id="hT" dir="rtl" value="${esc(h.title)}" placeholder="مثلاً: تلميع الحمام">
+   <label class="f">لأي مكان؟</label><div class="pills" id="hP">${Object.keys(HPLACES).map(p=>`<button class="pill ${p===h.place?'on':''}" data-hplace="${p}">${p}</button>`).join('')}</div>
+   <label class="f" for="hI">وش تحتاجين؟</label><input type="text" id="hI" dir="rtl" value="${esc(h.items)}" placeholder="بيكربونات، خل، ماء حار">
+   <label class="f" for="hH">الطريقة (اختياري)</label><textarea id="hH" style="direction:rtl;text-align:right;min-height:96px" placeholder="كل خطوة في سطر">${esc(h.how)}</textarea>
+   <label class="f" for="hL">رابط الفيديو (اختياري)</label><input type="url" id="hL" dir="ltr" value="${esc(h.link)}" placeholder="https://www.tiktok.com/...">
+   <button class="btn block" style="margin-top:16px" data-hsave="${id||''}">${ic('check')} احفظي</button>`,'hform')}
+function hackView(id){const h=hacks().find(x=>x.id===id);if(!h)return;const st=String(h.how||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  openSheet(`<span class="chip">${esc(h.place)}</span><h1 style="font-size:24px;margin-top:8px">${esc(h.title)}</h1>
+   ${h.items?`<label class="f">تحتاجين</label><div class="card" style="margin:0">${esc(h.items)}</div>`:''}
+   ${st.length?`<label class="f">الطريقة</label><ol class="howl">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   ${h.link?`<a class="btn ghost block" style="margin-top:14px;text-decoration:none" href="${esc(h.link)}" target="_blank" rel="noopener">${ic('play')} افتحي الفيديو</a>`:''}
+   <div class="row" style="gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" data-hedit="${h.id}">${ic('pen')} عدلي</button><button class="btn danger" style="flex:1" data-hdel="${h.id}">${ic('trash')} احذفي</button></div>`,'hview')}
+function hackClick(ds){
+  if('hacks' in ds){hacksSheet();return true}
+  if('hadd' in ds){hackForm();return true}
+  if(ds.hplace){window._hp=ds.hplace;document.querySelectorAll('#hP .pill').forEach(x=>x.classList.toggle('on',x.dataset.hplace===ds.hplace));return true}
+  if(ds.hsave!==undefined){const t=document.getElementById('hT').value.trim();if(!t){toast('اكتبي اسم الهاك');return true}
+    const v={title:t,place:window._hp||'ثاني',items:document.getElementById('hI').value.trim(),how:document.getElementById('hH').value.trim(),link:document.getElementById('hL').value.trim()};
+    if(v.link&&!/^https?:\/\//.test(v.link))v.link='https://'+v.link;
+    if(ds.hsave){Object.assign(hacks().find(x=>x.id===ds.hsave),v)}else hacks().push({id:uid(),added:Date.now(),...v});
+    save();render();hacksSheet();toast('انحفظ ✓');return true}
+  if(ds.hview){hackView(ds.hview);return true}
+  if(ds.hedit){hackForm(ds.hedit);return true}
+  if(ds.hdel){S.hacks=hacks().filter(x=>x.id!==ds.hdel);save();render();hacksSheet();toast('انحذف');return true}
+  return false}
 function cleanClick(b,ds){
+  if(hackClick(ds))return true;
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
   if(ds.cstep){const [pid,i]=ds.cstep.split('|');const c=CL();const k=cKey(pid,i);
     if(c.done[k]){delete c.done[k]}else{c.done[k]=Date.now();if(!ds.sheet){c.day.steps++;toast('أحسنتِ ✓')}}
