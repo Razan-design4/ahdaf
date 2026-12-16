@@ -933,7 +933,7 @@ function viewClean(){
     h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${ts.length>1?'خطوات اليوم':'خطوة اليوم'}، ${esc(p.name)}</span>
      
      <div class="steps">${ts.map(x=>`<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`).join('')}</div>
-     <div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div></div>`}
+     ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${new Date().getDay()===5?'الجمعة':'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
   // إذا فيه
