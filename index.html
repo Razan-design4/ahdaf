@@ -891,7 +891,7 @@ const CLEAN_PROJECTS=[
  {id:'mom',name:'غرفة أمي',steps:[]},
  {id:'sister',name:'غرفة أختي',steps:[]}
 ];
-const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت'];const SATURDAY=['الصالة','المقلط'];
+const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت','الصالة اللي تحت','المقلط اللي تحت','تعقيم وتبخير قبل ما يجون'];const SATURDAY=[];
 function CL(){
   if(!S.clean)S.clean={done:{},log:[],day:{},wash:null};
   const c=S.clean;const k=new Date().toDateString();if(c.day.k!==k)c.day={k,steps:0,ticks:[]};return c}
@@ -952,7 +952,7 @@ function cleanProjSheet(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);const c=CL
   openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">${p.steps.length?'اضغطي على أي خطوة تعلمينها أو ترجعينها':'لما توصفين لي المكان أقسمه لك خطوات'}</p>
    ${p.steps.length?`<div class="list" style="margin-top:12px">${p.steps.map((t,i)=>{const on=!!c.done[cKey(p.id,i)];return `<button class="li" data-cstep="${p.id}|${i}" data-sheet="1"><span class="dot ${on?'gold':''}">${on?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px;${on?'opacity:.6':''}">${esc(t)}</div></span></button>`}).join('')}</div>`:''}`,'cproj:'+id)}
 
-const ROOMS=[{id:'myroom',name:'غرفتي',every:7},{id:'bath_up',name:'الحمام اللي فوق',every:7,fri:'الحمام اللي فوق'},{id:'bath_dn',name:'الحمام اللي تحت',every:7,fri:'الحمام اللي تحت'},{id:'salah',name:'الصالة',every:7,fri:'الصالة'},{id:'mqlt',name:'المقلط',every:7,fri:'المقلط'}];
+const ROOMS=[{id:'myroom',name:'غرفتي',every:7},{id:'bath_up',name:'الحمام اللي فوق',every:7,fri:'الحمام اللي فوق'},{id:'bath_dn',name:'الحمام اللي تحت',every:7,fri:'الحمام اللي تحت'},{id:'salah',name:'الصالة اللي تحت',every:7,fri:'الصالة اللي تحت'},{id:'mqlt',name:'المقلط اللي تحت',every:7,fri:'المقلط اللي تحت'}];
 function roomLast(id){const c=CL();c.last=c.last||{};if(!c.last[id])c.last[id]=Date.now()-3*864e5;return c.last[id]}
 function roomPct(r){const days=(Date.now()-roomLast(r.id))/864e5;return Math.max(0,Math.min(1,1-days/r.every))}
 function roomState(p){return p>.6?['نظيفة','var(--success)']:p>.3?['قربت','var(--gold-bar)']:['تحتاج','var(--danger)']}
