@@ -891,7 +891,7 @@ const CLEAN_PROJECTS=[
  {id:'mom',name:'غرفة أمي',steps:[]},
  {id:'sister',name:'غرفة أختي',steps:[]}
 ];
-const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت','الصالة اللي تحت','المقلط اللي تحت','تعقيم وتبخير قبل ما يجون'];const SATURDAY=[];
+const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت','الصالة اللي تحت','المقلط اللي تحت'];const SATURDAY=[];
 function CL(){
   if(!S.clean)S.clean={done:{},log:[],day:{},wash:null};
   const c=S.clean;const k=new Date().toDateString();if(c.day.k!==k)c.day={k,steps:0,ticks:[]};return c}
