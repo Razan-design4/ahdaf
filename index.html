@@ -936,6 +936,7 @@ function viewClean(){
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${new Date().getDay()===5?'الجمعة':'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
+  h+=roomsHtml();
   // إذا فيه
   const opt=[['dish','صحون'],['wash:me','غسلت ملابسي'],['wash:fam','غسلت ملابس أهلي']];
   h+=`<h2>إذا فيه</h2><div class="pills">${opt.map(([id,t])=>{const on=c.day.ticks.includes(id);return `<button class="pill ${on?'on':''}" data-ctick="${id}" aria-pressed="${on}">${on?ic('check')+' ':''}${t}</button>`}).join('')}</div>`;
@@ -948,18 +949,32 @@ function viewClean(){
 function cleanProjSheet(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);const c=CL();
   openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">${p.steps.length?'اضغطي على أي خطوة تعلمينها أو ترجعينها':'لما توصفين لي المكان أقسمه لك خطوات'}</p>
    ${p.steps.length?`<div class="list" style="margin-top:12px">${p.steps.map((t,i)=>{const on=!!c.done[cKey(p.id,i)];return `<button class="li" data-cstep="${p.id}|${i}" data-sheet="1"><span class="dot ${on?'gold':''}">${on?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px;${on?'opacity:.6':''}">${esc(t)}</div></span></button>`}).join('')}</div>`:''}`,'cproj:'+id)}
+
+const ROOMS=[{id:'myroom',name:'غرفتي',every:7},{id:'bath_up',name:'الحمام اللي فوق',every:7,fri:'الحمام اللي فوق'},{id:'bath_dn',name:'الحمام اللي تحت',every:7,fri:'الحمام اللي تحت'},{id:'salah',name:'الصالة',every:7,fri:'الصالة'},{id:'mqlt',name:'المقلط',every:7,fri:'المقلط'}];
+function roomLast(id){const c=CL();c.last=c.last||{};if(!c.last[id])c.last[id]=Date.now()-3*864e5;return c.last[id]}
+function roomPct(r){const days=(Date.now()-roomLast(r.id))/864e5;return Math.max(0,Math.min(1,1-days/r.every))}
+function roomState(p){return p>.6?['نظيفة','var(--success)']:p>.3?['قربت','var(--gold-bar)']:['تحتاج','var(--danger)']}
+function cleanedRoom(id){const c=CL();c.last=c.last||{};c.last[id]=Date.now()}
+function roomsHtml(){return `<h2>حالة البيت</h2><div class="list">${ROOMS.map(r=>{const p=roomPct(r);const [lb,col]=roomState(p);
+  return `<button class="li" data-croom="${r.id}"><span class="grow"><div class="row between"><span class="t">${r.name}</span><span class="small" style="color:${col};font-weight:600">${lb}</span></div>
+   <div class="bar" style="margin-top:8px"><i style="width:${Math.round(p*100)}%;background:${col}"></i></div></span></button>`}).join('')}</div>`}
+function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date.now()-roomLast(id))/864e5);
+  openSheet(`<h1 style="font-size:24px">${r.name}</h1><p class="sub">${d<1?'نظفتيها اليوم':'آخر تنظيف قبل '+N(d)+(d===1?' يوم':' أيام')}</p>
+   <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
 function cleanClick(b,ds){
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
   if(ds.cstep){const [pid,i]=ds.cstep.split('|');const c=CL();const k=cKey(pid,i);
     if(c.done[k]){delete c.done[k]}else{c.done[k]=Date.now();if(!ds.sheet){c.day.steps++;toast('أحسنتِ ✓')}}
-    if(projDone(pid)&&c.done[k])toast('ما شاء الله! خلصتي '+CLEAN_PROJECTS.find(p=>p.id===pid).name+' 🎉');
+    if(projDone(pid)&&c.done[k]&&pid==='room')cleanedRoom('myroom');if(projDone(pid)&&c.done[k])toast('ما شاء الله! خلصتي '+CLEAN_PROJECTS.find(p=>p.id===pid).name+' 🎉');
     save();render();if(ds.sheet)cleanProjSheet(pid);return true}
   if('cmore' in ds){const c=CL();c.day.extra=(c.day.extra||0)+1;save();render();return true}
   if(ds.ctick){const c=CL();const t=c.day.ticks;const on=t.includes(ds.ctick);
-    if(on)c.day.ticks=t.filter(x=>x!==ds.ctick);else{t.push(ds.ctick);if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
+    if(on)c.day.ticks=t.filter(x=>x!==ds.ctick);else{t.push(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
     save();render();return true}
   if('ciron' in ds){CL().wash.ironed=true;save();render();toast('تمام ✓');return true}
   if(ds.cproj){cleanProjSheet(ds.cproj);return true}
+  if(ds.croom){roomSheet(ds.croom);return true}
+  if(ds.croomdone){cleanedRoom(ds.croomdone);save();closeSheet();render();toast('تمام ✓ تعبّى الشريط');return true}
   return false}
 
 /* ============ أحداث ============ */
