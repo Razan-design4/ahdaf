@@ -885,8 +885,8 @@ const CLEAN_PROJECTS=[
   'دولاب الملابس، القسم الثالث والأقسام الفوق: الشتوي والبيجامات، والصف الفاضي يصير مخزون المنتجات، والذكريات',
   'التلفزيون والستاند، والأرضية والزوايا: مسح نهائي ✨']},
 
- {id:'kitchen',name:'المطبخ',steps:['الثلاجة والفريزر: المنتهي والخربان زبالة، وامسحي الرفوف، ورجعي كل شي بمكانه','الدواليب: اللي فوق واللي تحت والأدراج، المنتهي زبالة والزايد صدقة','الأسطح والفرن والمايكرويف والمغسلة والأرضية: مسح نهائي ✨']},
- {id:'hall',name:'الصالة اللي فوق',steps:['الدفاتر والكتب، وفضي ممر تمشين فيه','الملابس والفرش','المنتجات، وأشياء أهلك وزعيها على أصحابها','الصدقة طلعيها من البيت، ومسح نهائي ✨']},
+ {id:'kitchen',name:'المطبخ',free:true,steps:['المطبخ كامل، على راحتك: الثلاجة والفريزر والدواليب والأسطح']},
+ {id:'hall',name:'الصالة اللي فوق',free:true,steps:['الصالة اللي فوق كاملة، على راحتك: الدفاتر والكتب والملابس والفرش والمنتجات، وأشياء أهلك لأصحابها، والصدقة طلعيها']},
 
  {id:'mom',name:'غرفة أمي',steps:[]},
  {id:'sister',name:'غرفة أختي',steps:[]}
@@ -943,7 +943,7 @@ function viewClean(){
     h+=`<div class="card" style="margin-top:14px;padding:14px 16px"><div class="row between"><span class="grow"><div class="t" style="font-weight:600">الكوي</div><div class="small muted">${today?'اختياري اليوم، وإذا ما مداك يذكرك بكرة':'غسيل '+(iron.who==='fam'?'أهلك':'ملابسك')+' ينتظر الكوي'}</div></span><button class="btn sm" data-ciron>${ic('check')} كويت</button></div></div>`}
   // الحملة
   h+=`<h2>الحملة</h2><div class="list">${CLEAN_PROJECTS.map(p=>{const dn=p.steps.filter((_,i)=>c.done[cKey(p.id,i)]).length;const all=p.steps.length;const cur=curProject()===p;
-    return `<button class="li" data-cproj="${p.id}"><span class="dot ${all&&dn===all?'gold':''}">${all&&dn===all?ic('check'):ic('home')}</span><span class="grow"><div class="t">${esc(p.name)}${cur?' <span class="chip" style="margin-inline-start:6px">الحين</span>':''}</div><div class="s">${all?`${N(dn)} من ${N(all)}`:'بعدين نقسمها'}</div></span>${ic('chev')}</button>`}).join('')}</div>`;
+    return `<button class="li" data-cproj="${p.id}"><span class="dot ${all&&dn===all?'gold':''}">${all&&dn===all?ic('check'):ic('home')}</span><span class="grow"><div class="t">${esc(p.name)}${cur?' <span class="chip" style="margin-inline-start:6px">الحين</span>':''}</div><div class="s">${p.free?(dn?'خلصت':'على راحتك'):all?`${N(dn)} من ${N(all)}`:'بعدين نقسمها'}</div></span>${ic('chev')}</button>`}).join('')}</div>`;
   return h}
 function cleanProjSheet(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);const c=CL();
   openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">${p.steps.length?'اضغطي على أي خطوة تعلمينها أو ترجعينها':'لما توصفين لي المكان أقسمه لك خطوات'}</p>
