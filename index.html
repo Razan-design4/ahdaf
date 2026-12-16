@@ -891,7 +891,7 @@ const CLEAN_PROJECTS=[
  {id:'mom',name:'غرفة أمي',steps:[]},
  {id:'sister',name:'غرفة أختي',steps:[]}
 ];
-const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت','الصالة','المقلط'];
+const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت'];const SATURDAY=['الصالة','المقلط'];
 function CL(){
   if(!S.clean)S.clean={done:{},log:[],day:{},wash:null};
   const c=S.clean;const k=new Date().toDateString();if(c.day.k!==k)c.day={k,steps:0,ticks:[]};return c}
@@ -906,6 +906,7 @@ function cleanToday(){
   const c=CL();const d=new Date().getDay();const st=nextStep();
   const out={step:st,stepDone:todaySteps().length===0,ticks:c.day.ticks,extra:[]};
   if(d===5)FRIDAY.forEach(x=>out.extra.push({id:'fri:'+x,t:x,kind:'fri'}));
+  if(d===6)SATURDAY.forEach(x=>out.extra.push({id:'fri:'+x,t:x,kind:'fri'}));
   if(d===4&&projDone('room'))out.extra.push({id:'thu',t:'تنظيف عادي لغرفتي',kind:'thu'});
   if(new Date().getDate()<=7&&d===6&&projDone('room'))out.extra.push({id:'month',t:'التنظيف العميق الشهري لغرفتي',kind:'month'});
   return out}
@@ -935,7 +936,7 @@ function viewClean(){
      <div class="steps">${ts.map(x=>`<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`).join('')}</div>
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
-  if(T.extra.length){h+=`<h2>${new Date().getDay()===5?'الجمعة':'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
+  if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
   {const sm=smallToday();if(sm){const on=c.day.ticks.includes('small');h+=`<h2>إذا عندك طاقة</h2><div class="list"><button class="li" data-ctick="small" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(sm)}</div><div class="s">اختياري</div></span></button></div>`}}
   h+=roomsHtml();
   // إذا فيه
