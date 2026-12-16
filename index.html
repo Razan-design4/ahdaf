@@ -936,6 +936,7 @@ function viewClean(){
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${new Date().getDay()===5?'الجمعة':'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
+  {const sm=smallToday();if(sm){const on=c.day.ticks.includes('small');h+=`<h2>إذا عندك طاقة</h2><div class="list"><button class="li" data-ctick="small" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(sm)}</div><div class="s">اختياري</div></span></button></div>`}}
   h+=roomsHtml();
   // إذا فيه
   const opt=[['dish','صحون'],['wash:me','غسلت ملابسي'],['wash:fam','غسلت ملابس أهلي']];
@@ -961,6 +962,8 @@ function roomsHtml(){return `<h2>حالة البيت</h2><div class="list">${ROO
 function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date.now()-roomLast(id))/864e5);
   openSheet(`<h1 style="font-size:24px">${r.name}</h1><p class="sub">${d<1?'نظفتيها اليوم':'آخر تنظيف قبل '+N(d)+(d===1?' يوم':' أيام')}</p>
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
+const SMALL=['درج أو رف واحد من المطبخ','فرز ١٠ أغراض من الصالة اللي فوق','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
+function smallToday(){const p=curProject();if(!p||p.id!=='room')return null;const n=Math.floor(Date.now()/864e5);return SMALL[n%SMALL.length]}
 function cleanClick(b,ds){
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
   if(ds.cstep){const [pid,i]=ds.cstep.split('|');const c=CL();const k=cKey(pid,i);
