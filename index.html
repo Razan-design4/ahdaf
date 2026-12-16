@@ -138,6 +138,10 @@ body.notabs .wrap{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 .steps{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .stp{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;background:rgba(255,255,255,.1);border:none;border-radius:14px;padding:14px;color:#fff;font-size:17px;line-height:1.6;font-weight:600;min-height:56px}
 .stp .ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.75);margin-top:2px}
+.how{background:rgba(255,255,255,.06);border-radius:14px;padding:8px;margin-top:-2px}
+.hw{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:start;background:none;border:none;color:#fff;font-size:15px;line-height:1.6;padding:8px 6px;min-height:44px}
+.hw .ck2{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;margin-top:2px}
+.hw .ck2 svg.i{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -879,7 +883,7 @@ const CLEAN_PROJECTS=[
  {id:'room',name:'غرفتي',perDay:1,steps:['التسريحة كاملة ✓','الثلاجة كاملة: فوقها «ركن الطلعة» (معقمات، مناديل، نظارة)، وداخلها الأدوية المنتهية زبالة، وفضي الزبالة الكبيرة',
   'المكتب كامل: الأوراق والأقلام والكرسي',
   'ركن الصلاة والقراءة: الجلسة تحت الدريشة، والسجادة، والطاولة الصغيرة، والمركى والكتب',
-  'ركن النوم: الكومودينة كاملة، والسرير (الأغطية للغسيل وتحت السرير)، والمنشر وورا الباب',
+  'ركن النوم: الكومودينة، والسرير وتكنيس المرتبة، والمنشر وورا الباب',
   'الدولاب الرصاصي كامل: الأدراج الأربعة',
   'دولاب الملابس، القسمين المعلّقين والقسم الثاني: اللي ما لبستيه سنة صدقة، وطلعي أشياء الرياضة والحوسة، والمنتهي من الكريمات زبالة',
   'دولاب الملابس، القسم الثالث والأقسام الفوق: الشتوي والبيجامات، والصف الفاضي يصير مخزون المنتجات، والذكريات',
@@ -936,7 +940,8 @@ function viewClean(){
   else{const p=st.p;const dn=p.steps.filter((_,i)=>c.done[cKey(p.id,i)]).length;const ts=todaySteps();
     h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${ts.length>1?'خطوات اليوم':'خطوة اليوم'}، ${esc(p.name)}</span>
      
-     <div class="steps">${ts.map(x=>`<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`).join('')}</div>
+     <div class="steps">${ts.map(x=>{const hw=howOf(x.t);const sub=(c.sub||{})[cKey(p.id,x.i)]||[];
+       return `<button class="stp" data-cstep="${p.id}|${x.i}"><span class="ck"></span><span>${esc(x.t)}</span></button>`+(hw?`<div class="how"><div class="small" style="opacity:.85;margin:2px 4px 6px">الطريقة ${N(sub.length)}/${N(hw.length)}</div>${hw.map((h,j)=>{const on=sub.includes(j);return `<button class="hw" data-chow="${p.id}|${x.i}|${j}" aria-pressed="${on}"><span class="ck2">${on?ic('check'):''}</span><span style="${on?'text-decoration:line-through;opacity:.65':''}">${esc(h)}</span></button>`}).join('')}</div>`:'')}).join('')}</div>
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`}
@@ -968,6 +973,8 @@ function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
 const SMALL=['درج أو رف واحد من المطبخ','الصالة اللي فوق: نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
 function smallToday(){const p=curProject();if(!p||p.id!=='room')return null;const n=Math.floor(Date.now()/864e5);return SMALL[n%SMALL.length]}
+const HOW={'ركن النوم':['الصبح: شيلي كل طبقات السرير ودخليها الغسالة','رشي بيكربونات الصوديوم على المرتبة، وتتركينها ١–٣ ساعات','وهي تاخذ وقتها: رتبي الكومودينة ونظفي تحت السرير وحوله','كنسي المرتبة','المنشر وورا الباب','انشري الغسيل، ولما ينشف رتبي السرير ✨']};
+const howOf=t=>{const k=Object.keys(HOW).find(k=>String(t).includes(k));return k?HOW[k]:null};
 function cleanClick(b,ds){
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
   if(ds.cstep){const [pid,i]=ds.cstep.split('|');const c=CL();const k=cKey(pid,i);
@@ -979,6 +986,8 @@ function cleanClick(b,ds){
     if(on)c.day.ticks=t.filter(x=>x!==ds.ctick);else{t.push(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
     save();render();return true}
   if('ciron' in ds){CL().wash.ironed=true;save();render();toast('تمام ✓');return true}
+  if(ds.chow){const [pid,i,j]=ds.chow.split('|');const c=CL();c.sub=c.sub||{};const k=cKey(pid,i);const a=c.sub[k]=c.sub[k]||[];const n=+j;
+    if(a.includes(n))c.sub[k]=a.filter(x=>x!==n);else a.push(n);save();render();return true}
   if(ds.cproj){cleanProjSheet(ds.cproj);return true}
   if(ds.croom){roomSheet(ds.croom);return true}
   if(ds.croomdone){cleanedRoom(ds.croomdone);save();closeSheet();render();toast('تمام ✓ تعبّى الشريط');return true}
