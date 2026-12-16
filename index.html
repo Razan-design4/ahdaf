@@ -900,7 +900,7 @@ function curProject(){const c=CL();return CLEAN_PROJECTS.find(p=>!p.steps.length
 function projDone(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);return p.steps.length&&p.steps.every((_,i)=>CL().done[cKey(id,i)])}
 function nextStep(){const p=curProject();if(!p)return null;const i=p.steps.findIndex((_,i)=>!CL().done[cKey(p.id,i)]);return {p,i,t:p.steps[i]}}
 function perDay(){const p=curProject();return (p&&p.perDay)||1}
-function todaySteps(){const c=CL();const p=curProject();if(!p||!p.steps.length)return [];const left=Math.max(0,perDay()+(c.day.extra||0)-c.day.steps);
+function todaySteps(){const c=CL();const p=curProject();if(!p||!p.steps.length)return [];if(new Date().getDay()===5&&!(c.day.extra))return [];const left=Math.max(0,perDay()+(c.day.extra||0)-c.day.steps);
   const out=[];p.steps.forEach((t,i)=>{if(out.length<left&&!c.done[cKey(p.id,i)])out.push({p,i,t})});return out}
 function cleanToday(){
   const c=CL();const d=new Date().getDay();const st=nextStep();
@@ -911,7 +911,7 @@ function cleanToday(){
   if(new Date().getDate()<=7&&d===6&&projDone('room'))out.extra.push({id:'month',t:'التنظيف العميق الشهري لغرفتي',kind:'month'});
   return out}
 function ironDue(){const w=CL().wash;return w&&!w.ironed?w:null}
-function homeLine(){const st=nextStep();const c=CL();if(st&&st.t&&todaySteps().length===0)return {t:'خلصتي خطوة اليوم 🤍',ok:true};if(!st)return {t:'خلصتي كل الحملة 🎉',ok:true};if(!st.t)return {t:st.p.name+': اوصفيها لي وأقسمها لك',ok:false};const ts=todaySteps();return {t:ts.length>1?`${N(ts.length)} خطوات اليوم، أولها: ${st.t}`:st.t,ok:false,sub:st.p.name}}
+function homeLine(){const st=nextStep();const c=CL();if(st&&st.t&&todaySteps().length===0&&new Date().getDay()===5&&!c.day.steps)return {t:'الجمعة: الحمامين والصالة والمقلط اللي تحت',ok:false};if(st&&st.t&&todaySteps().length===0)return {t:'خلصتي خطوة اليوم 🤍',ok:true};if(!st)return {t:'خلصتي كل الحملة 🎉',ok:true};if(!st.t)return {t:st.p.name+': اوصفيها لي وأقسمها لك',ok:false};const ts=todaySteps();return {t:ts.length>1?`${N(ts.length)} خطوات اليوم، أولها: ${st.t}`:st.t,ok:false,sub:st.p.name}}
 function viewHome(){
   const d=new Date().getDay();const m=pickFor(morningOf(d),true);const t=td();
   const learnDone=t.done.includes('m');
@@ -928,7 +928,7 @@ function viewClean(){
   // خطوة اليوم
   if(!st)h+=`<div class="card hero"><span class="label">${ic('sparkle')} الحملة</span><div class="ttl">خلصتي كل الأماكن 🎉</div></div>`;
   else if(!st.t)h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${esc(st.p.name)}</span><div class="ttl">اوصفي لي ${esc(st.p.name)} وأقسمها لك خطوات</div></div>`;
-  else if(T.stepDone){const n=nextStep();h+=`<div class="card hero" style="padding:16px 18px"><div class="row between"><span class="label">${ic('sparkle')} اليوم</span><span class="chip ok">${ic('check')} خلصتي</span></div>
+  else if(T.stepDone){const n=nextStep();h+=`<div class="card hero" style="padding:16px 18px"><div class="row between"><span class="label">${ic('sparkle')} اليوم</span><span class="chip ok">${new Date().getDay()===5&&!c.day.steps?'الجمعة راحة من الحملة':ic('check')+' خلصتي'}</span></div>
      <div class="small" style="margin-top:10px;opacity:.85">الجاية: ${esc(n&&n.t||'')}</div><button class="btn ghost sm" style="margin-top:12px" data-cmore>${ic('plus')} زيدي خطوة</button></div>`}
   else{const p=st.p;const dn=p.steps.filter((_,i)=>c.done[cKey(p.id,i)]).length;const ts=todaySteps();
     h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${ts.length>1?'خطوات اليوم':'خطوة اليوم'}، ${esc(p.name)}</span>
