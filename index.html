@@ -992,21 +992,18 @@ function hackForm(id){const h=id?hacks().find(x=>x.id===id):{title:'',place:'ا�
    <label class="f">لأي مكان؟</label><div class="pills" id="hP">${Object.keys(HPLACES).map(p=>`<button class="pill ${p===h.place?'on':''}" data-hplace="${p}">${p}</button>`).join('')}</div>
    <label class="f" for="hI">وش تحتاجين؟</label><input type="text" id="hI" dir="rtl" value="${esc(h.items)}" placeholder="بيكربونات، خل، ماء حار">
    <label class="f" for="hH">الطريقة (اختياري)</label><textarea id="hH" style="direction:rtl;text-align:right;min-height:96px" placeholder="كل خطوة في سطر">${esc(h.how)}</textarea>
-   <label class="f" for="hL">رابط الفيديو (اختياري)</label><input type="url" id="hL" dir="ltr" value="${esc(h.link)}" placeholder="https://www.tiktok.com/...">
    <button class="btn block" style="margin-top:16px" data-hsave="${id||''}">${ic('check')} احفظي</button>`,'hform')}
 function hackView(id){const h=hacks().find(x=>x.id===id);if(!h)return;const st=String(h.how||'').split('\n').map(x=>x.trim()).filter(Boolean);
   openSheet(`<span class="chip">${esc(h.place)}</span><h1 style="font-size:24px;margin-top:8px">${esc(h.title)}</h1>
    ${h.items?`<label class="f">تحتاجين</label><div class="card" style="margin:0">${esc(h.items)}</div>`:''}
    ${st.length?`<label class="f">الطريقة</label><ol class="howl">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
-   ${h.link?`<a class="btn ghost block" style="margin-top:14px;text-decoration:none" href="${esc(h.link)}" target="_blank" rel="noopener">${ic('play')} افتحي الفيديو</a>`:''}
    <div class="row" style="gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" data-hedit="${h.id}">${ic('pen')} عدلي</button><button class="btn danger" style="flex:1" data-hdel="${h.id}">${ic('trash')} احذفي</button></div>`,'hview')}
 function hackClick(ds){
   if('hacks' in ds){hacksSheet();return true}
   if('hadd' in ds){hackForm();return true}
   if(ds.hplace){window._hp=ds.hplace;document.querySelectorAll('#hP .pill').forEach(x=>x.classList.toggle('on',x.dataset.hplace===ds.hplace));return true}
   if(ds.hsave!==undefined){const t=document.getElementById('hT').value.trim();if(!t){toast('اكتبي اسم الهاك');return true}
-    const v={title:t,place:window._hp||'ثاني',items:document.getElementById('hI').value.trim(),how:document.getElementById('hH').value.trim(),link:document.getElementById('hL').value.trim()};
-    if(v.link&&!/^https?:\/\//.test(v.link))v.link='https://'+v.link;
+    const v={title:t,place:window._hp||'ثاني',items:document.getElementById('hI').value.trim(),how:document.getElementById('hH').value.trim()};
     if(ds.hsave){Object.assign(hacks().find(x=>x.id===ds.hsave),v)}else hacks().push({id:uid(),added:Date.now(),...v});
     save();render();hacksSheet();toast('انحفظ ✓');return true}
   if(ds.hview){hackView(ds.hview);return true}
