@@ -894,8 +894,8 @@ const CLEAN_PROJECTS=[
  {id:'kitchen',name:'المطبخ',free:true,steps:['المطبخ كامل، على راحتك: الثلاجة والفريزر والدواليب والأسطح']},
  {id:'hall',name:'الصالة اللي فوق',free:true,steps:['الصالة اللي فوق كاملة، على راحتك: الدفاتر والكتب والملابس والفرش والمنتجات، وأشياء أهلك لأصحابها، والصدقة طلعيها']},
 
- {id:'mom',name:'غرفة أمي',steps:[]},
- {id:'sister',name:'غرفة أختي',steps:[]}
+ {id:'mom',name:'غرفة أمي',learn:true,steps:[]},
+ {id:'sister',name:'غرفة أختي',learn:true,steps:[]}
 ];
 const FRIDAY=['الحمام اللي فوق','الحمام اللي تحت','الصالة اللي تحت','المقلط اللي تحت'];const SATURDAY=[];
 function CL(){
@@ -905,7 +905,7 @@ function CL(){
     nd['room:0']=new Date(2026,11,16,12).getTime();c.done=nd;if(k===new Date(2026,11,16).toDateString())c.day.steps=Math.max(c.day.steps,1);c.fxDresser=1}
   return c}
 const cKey=(p,i)=>p+':'+i;
-function curProject(){const c=CL();return CLEAN_PROJECTS.find(p=>!p.steps.length||p.steps.some((_,i)=>!c.done[cKey(p.id,i)]))}
+function curProject(){const c=CL();return CLEAN_PROJECTS.find(p=>!p.learn&&(p.steps.some((_,i)=>!c.done[cKey(p.id,i)])))}
 function projDone(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);return p.steps.length&&p.steps.every((_,i)=>CL().done[cKey(id,i)])}
 function nextStep(){const p=curProject();if(!p)return null;const i=p.steps.findIndex((_,i)=>!CL().done[cKey(p.id,i)]);return {p,i,t:p.steps[i]}}
 function perDay(){const p=curProject();return (p&&p.perDay)||1}
@@ -947,7 +947,7 @@ function viewClean(){
      ${p.free?'':`<div style="margin-top:14px"><div class="row between small"><span>${esc(p.name)}</span><span>${N(dn)} من ${N(p.steps.length)}</span></div><div class="bar"><i style="width:${dn/p.steps.length*100}%"></i></div></div>`}</div>`}
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`+hackChips(T.extra.map(x=>x.t).join(' '))}
-  {const sm=smallToday();if(sm){const on=c.day.ticks.includes('small');h+=`<h2>إذا عندك طاقة</h2><div class="list"><button class="li" data-ctick="small" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(sm)}</div><div class="s">اختياري</div></span></button></div>`}}
+  h+=energyHtml();
   h+=roomsHtml();
   // إذا فيه
   const opt=[['dish','صحون'],['wash:me','غسلت ملابسي'],['wash:fam','غسلت ملابس أهلي']];
@@ -957,9 +957,10 @@ function viewClean(){
   // الحملة
   h+=`<div class="list" style="margin-top:24px"><button class="li" data-hacks><span class="dot gold">💡</span><span class="grow"><div class="t">هاكاتي</div><div class="s">${N(hacks().length)} هاك محفوظ</div></span>${ic('chev')}</button></div>`;
   h+=`<h2>الحملة</h2><div class="list">${CLEAN_PROJECTS.map(p=>{const dn=p.steps.filter((_,i)=>c.done[cKey(p.id,i)]).length;const all=p.steps.length;const cur=curProject()===p;
-    return `<button class="li" data-cproj="${p.id}"><span class="dot ${all&&dn===all?'gold':''}">${all&&dn===all?ic('check'):ic('home')}</span><span class="grow"><div class="t">${esc(p.name)}${cur?' <span class="chip" style="margin-inline-start:6px">الحين</span>':''}</div><div class="s">${p.free?(dn?'خلصت':'على راحتك'):all?`${N(dn)} من ${N(all)}`:'بعدين نقسمها'}</div></span>${ic('chev')}</button>`}).join('')}</div>`;
+    return `<button class="li" data-cproj="${p.id}"><span class="dot ${all&&dn===all?'gold':''}">${all&&dn===all?ic('check'):ic('home')}</span><span class="grow"><div class="t">${esc(p.name)}${cur?' <span class="chip" style="margin-inline-start:6px">الحين</span>':''}</div><div class="s">${p.learn?(parts(p.id).length?N(parts(p.id).length)+' أجزاء محفوظة':'اكتبي وش تنظفين فيها'):p.free?(dn?'خلصت':'على راحتك'):`${N(dn)} من ${N(all)}`}</div></span>${ic('chev')}</button>`}).join('')}</div>`;
   return h}
 function cleanProjSheet(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);const c=CL();
+  if(p.learn){openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">كل ما نظفتي جزء اكتبيه، وأحفظه لك. الأقدم يطلع فوق</p>${partsHtml(id)}`,'cproj:'+id);return}
   openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">${p.steps.length?'اضغطي على أي خطوة تعلمينها أو ترجعينها':'لما توصفين لي المكان أقسمه لك خطوات'}</p>
    ${p.steps.length?`<div class="list" style="margin-top:12px">${p.steps.map((t,i)=>{const on=!!c.done[cKey(p.id,i)];return `<button class="li" data-cstep="${p.id}|${i}" data-sheet="1"><span class="dot ${on?'gold':''}">${on?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px;${on?'opacity:.6':''}">${esc(t)}</div></span></button>`}).join('')}</div>`:''}`,'cproj:'+id)}
 
@@ -974,8 +975,17 @@ function roomsHtml(){return `<h2>حالة البيت</h2><div class="list">${ROO
 function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date.now()-roomLast(id))/864e5);
   openSheet(`<h1 style="font-size:24px">${r.name}</h1><p class="sub">${d<1?'نظفتيها اليوم':'آخر تنظيف قبل '+N(d)+(d===1?' يوم':' أيام')}</p>
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
-const SMALL=['درج أو رف واحد من المطبخ','الصالة اللي فوق: نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)','زاوية وحدة من غرفة أمي (١٥ دقيقة)','مكتب أختي: ترتيب خفيف'];
-function smallToday(){const p=curProject();if(!p||p.id!=='room')return null;const n=Math.floor(Date.now()/864e5);return SMALL[n%SMALL.length]}
+const ENERGY=[{id:'kitchen',name:'المطبخ',t:'درج أو رف واحد من المطبخ'},{id:'hall',name:'الصالة اللي فوق',t:'نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)'},{id:'mom',name:'غرفة أمي',learn:1},{id:'sister',name:'غرفة أختي',learn:1}];
+function parts(id){const c=CL();c.parts=c.parts||{};return c.parts[id]=c.parts[id]||[]}
+function agoTxt(ts){const d=Math.floor((Date.now()-ts)/864e5);return d<1?'اليوم':d===1?'أمس':'قبل '+N(d)+' أيام'}
+function partsHtml(id){const l=parts(id).slice().sort((a,b)=>a.at-b.at);const today=new Date().toDateString();
+  return (l.length?`<div class="list" style="margin-top:10px">${l.map(x=>{const on=new Date(x.at).toDateString()===today;return `<button class="li" data-cpart="${id}|${esc(x.t)}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t">${esc(x.t)}</div><div class="s">آخر تنظيف: ${agoTxt(x.at)}</div></span></button>`}).join('')}</div>`:'')+
+  `<div class="row" style="gap:8px;margin-top:10px"><input type="text" dir="rtl" placeholder="وش نظفتي؟ مثلاً: الدولاب" style="flex:1;margin:0"><button class="btn sm" data-cpadd="${id}">${ic('plus')} احفظي</button></div>`}
+function energyHtml(){const c=CL();const pk=c.day.pick;const e=ENERGY.find(x=>x.id===pk);
+  let h=`<h2>إذا عندك طاقة</h2><p class="small muted" style="margin:-4px 4px 8px">اختاري المكان اللي لك خلق فيه، اختياري</p><div class="pills">${ENERGY.map(x=>`<button class="pill ${x.id===pk?'on':''}" data-cpick="${x.id}" aria-pressed="${x.id===pk}">${x.name}</button>`).join('')}</div>`;
+  if(e&&!e.learn){const id='small:'+e.id;const on=c.day.ticks.includes(id);h+=`<div class="list" style="margin-top:10px"><button class="li" data-ctick="${id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(e.t)}</div></span></button></div>`+hackChips(e.name+' '+e.t)}
+  if(e&&e.learn)h+=partsHtml(e.id);
+  return h}
 const HOW={'ركن النوم':['الصبح: شيلي كل طبقات السرير ودخليها الغسالة','رشي بيكربونات الصوديوم على المرتبة، وتتركينها ١–٣ ساعات','وهي تاخذ وقتها: رتبي الكومودينة ونظفي تحت السرير وحوله','كنسي المرتبة','المنشر وورا الباب','انشري أغطية السرير اللي غسلتيها، ولما تنشف رتبي السرير فيها ✨']};
 const howOf=t=>{const k=Object.keys(HOW).find(k=>String(t).includes(k));return k?HOW[k]:null};
 const HPLACES={'الأسطح':['أسطح','الأسطح','سطح','مكتب','طاولة','تسريحة','كومودينة'],'المطبخ':['مطبخ','فرن','مغسلة','مايكرويف'],'الثلاجة':['ثلاجة'],'الحمام':['حمام'],'السرير والفرش':['مرتبة','سرير','فرش','كنب','جلسة','لباد','بطاني'],'الملابس والبقع':['ملابس','غسيل','بقع','عباي'],'الأرضيات':['أرضية','الأرضية','زوايا','سجاد'],'الزجاج والمرايات':['دريشة','مراية','زجاج','تلفزيون'],'الأجهزة':['غسالة','مكنسة'],'ثاني':[]};
@@ -1017,6 +1027,11 @@ function cleanClick(b,ds){
     if(c.done[k]){delete c.done[k]}else{c.done[k]=Date.now();if(!ds.sheet){c.day.steps++;toast('أحسنتِ ✓')}}
     if(projDone(pid)&&c.done[k]&&pid==='room')cleanedRoom('myroom');if(projDone(pid)&&c.done[k])toast('ما شاء الله! خلصتي '+CLEAN_PROJECTS.find(p=>p.id===pid).name+' 🎉');
     save();render();if(ds.sheet)cleanProjSheet(pid);return true}
+  if(ds.cpick){const c=CL();c.day.pick=c.day.pick===ds.cpick?null:ds.cpick;save();render();return true}
+  if(ds.cpadd){const id=ds.cpadd;const el=b.parentElement.querySelector('input');const t=(el&&el.value||'').trim();if(!t){toast('اكتبي وش نظفتي');return true}
+    const l=parts(id);const x=l.find(p=>p.t===t);if(x)x.at=Date.now();else l.push({t,at:Date.now()});const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);toast('انحفظ ✓');return true}
+  if(ds.cpart){const [id,t]=ds.cpart.split('|');const x=parts(id).find(p=>p.t===t);if(x){if(new Date(x.at).toDateString()===new Date().toDateString()){x.at=x.prev||x.at;delete x.prev}else{x.prev=x.at;x.at=Date.now();toast('أحسنتِ ✓')}}
+    const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);return true}
   if('cmore' in ds){const c=CL();c.day.extra=(c.day.extra||0)+1;save();render();return true}
   if(ds.ctick){const c=CL();const t=c.day.ticks;const on=t.includes(ds.ctick);
     if(on)c.day.ticks=t.filter(x=>x!==ds.ctick);else{t.push(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
