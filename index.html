@@ -905,6 +905,15 @@ function CL(){
     nd['room:0']=new Date(2026,11,16,12).getTime();c.done=nd;if(k===new Date(2026,11,16).toDateString())c.day.steps=Math.max(c.day.steps,1);c.fxDresser=1}
   return c}
 const cKey=(p,i)=>p+':'+i;
+function evAdd(k){const c=CL();c.ev=(c.ev||[]).filter(x=>x.at>Date.now()-60*864e5);c.ev.push({k,at:Date.now()})}
+function evDel(k){const c=CL();const a=c.ev||[];const today=new Date().toDateString();for(let i=a.length-1;i>=0;i--)if(a[i].k===k&&new Date(a[i].at).toDateString()===today){a.splice(i,1);break}}
+const evKind=k=>k.startsWith('fri:')?'fri':k.startsWith('small:')?'small':k;
+function cleanWeek(){const d=new Date().getDay();if(d!==5&&d!==6)return '';const st=new Date();st.setHours(0,0,0,0);st.setDate(st.getDate()-d);
+  const cnt={};(CL().ev||[]).filter(x=>x.at>=st.getTime()).forEach(x=>{const k=evKind(x.k);cnt[k]=(cnt[k]||0)+1});
+  const rows=[['step','خطوات الحملة'],['part','أجزاء من غرف أهلك'],['small','مهام «إذا عندك طاقة»'],['fri','أماكن الجمعة'],['thu','تنظيف غرفتي العادي'],['dish','الصحون'],['wash:me','غسلتي ملابسك'],['wash:fam','غسلتي ملابس أهلك'],['iron','الكوي']].filter(([k])=>cnt[k]);
+  const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+  return `<div class="card" style="margin-top:14px"><span class="label">${ic('cal')} ملخص أسبوعك</span><p style="margin:8px 0 ${rows.length?'6px':'0'}">${tot?'ما شاء الله عليك 🤍 هذا اللي سويتيه هالأسبوع:':'أسبوع جديد وبداية جديدة، ولا يهمك 🤍'}</p>
+   ${rows.map(([k,t])=>`<div class="row between" style="padding:8px 2px;border-top:1px solid var(--line,rgba(255,255,255,.08))"><span>${t}</span><span style="font-weight:700">${cnt[k]===1?'مرة وحدة':cnt[k]===2?'مرتين':N(cnt[k])+(cnt[k]<11?' مرات':' مرة')}</span></div>`).join('')}</div>`}
 function curProject(){const c=CL();return CLEAN_PROJECTS.find(p=>!p.learn&&(p.steps.some((_,i)=>!c.done[cKey(p.id,i)])))}
 function projDone(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);return p.steps.length&&p.steps.every((_,i)=>CL().done[cKey(id,i)])}
 function nextStep(){const p=curProject();if(!p)return null;const i=p.steps.findIndex((_,i)=>!CL().done[cKey(p.id,i)]);return {p,i,t:p.steps[i]}}
@@ -933,7 +942,7 @@ function viewHome(){
 }
 function viewClean(){
   const c=CL();const T=cleanToday();const st=T.step;const iron=ironDue();
-  let h=`<header class="top"><div><h1>تنظيف البيت</h1><p class="sub">${DAYS[new Date().getDay()]}، ${greg()} م</p></div></header>`;
+  let h=`<header class="top"><div><h1>تنظيف البيت</h1><p class="sub">${DAYS[new Date().getDay()]}، ${greg()} م</p></div></header>`;const wkH=cleanWeek();
   // خطوة اليوم
   if(!st)h+=`<div class="card hero"><span class="label">${ic('sparkle')} الحملة</span><div class="ttl">خلصتي كل الأماكن 🎉</div></div>`;
   else if(!st.t)h+=`<div class="card hero"><span class="label">${ic('sparkle')} ${esc(st.p.name)}</span><div class="ttl">اوصفي لي ${esc(st.p.name)} وأقسمها لك خطوات</div></div>`;
@@ -948,7 +957,7 @@ function viewClean(){
   // الأيام الثابتة
   if(T.extra.length){h+=`<h2>${['','','','','الخميس','الجمعة','السبت'][new Date().getDay()]||'اليوم بعد'}</h2><div class="list">${T.extra.map(x=>{const on=c.day.ticks.includes(x.id);return `<button class="li" data-ctick="${x.id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(x.t)}</div></span></button>`}).join('')}</div>`+hackChips(T.extra.map(x=>x.t).join(' '))}
   h+=energyHtml();
-  h+=roomsHtml();
+  h+=wkH;h+=roomsHtml();
   // إذا فيه
   const opt=[['dish','صحون'],['wash:me','غسلت ملابسي'],['wash:fam','غسلت ملابس أهلي']];
   h+=`<h2>إذا فيه</h2><div class="pills">${opt.map(([id,t])=>{const on=c.day.ticks.includes(id);return `<button class="pill ${on?'on':''}" data-ctick="${id}" aria-pressed="${on}">${on?ic('check')+' ':''}${t}</button>`}).join('')}</div>`;
@@ -1024,19 +1033,19 @@ function cleanClick(b,ds){
   if(hackClick(ds))return true;
   if(ds.goal!==undefined){goal=ds.goal;if(goal==='learn')tab='today';render();scrollTo(0,0);return true}
   if(ds.cstep){const [pid,i]=ds.cstep.split('|');const c=CL();const k=cKey(pid,i);
-    if(c.done[k]){delete c.done[k]}else{c.done[k]=Date.now();if(!ds.sheet){c.day.steps++;toast('أحسنتِ ✓')}}
+    if(c.done[k]){delete c.done[k];evDel('step')}else{c.done[k]=Date.now();evAdd('step');if(!ds.sheet){c.day.steps++;toast('أحسنتِ ✓')}}
     if(projDone(pid)&&c.done[k]&&pid==='room')cleanedRoom('myroom');if(projDone(pid)&&c.done[k])toast('ما شاء الله! خلصتي '+CLEAN_PROJECTS.find(p=>p.id===pid).name+' 🎉');
     save();render();if(ds.sheet)cleanProjSheet(pid);return true}
   if(ds.cpick){const c=CL();c.day.pick=c.day.pick===ds.cpick?null:ds.cpick;save();render();return true}
   if(ds.cpadd){const id=ds.cpadd;const el=b.parentElement.querySelector('input');const t=(el&&el.value||'').trim();if(!t){toast('اكتبي وش نظفتي');return true}
-    const l=parts(id);const x=l.find(p=>p.t===t);if(x)x.at=Date.now();else l.push({t,at:Date.now()});const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);toast('انحفظ ✓');return true}
-  if(ds.cpart){const [id,t]=ds.cpart.split('|');const x=parts(id).find(p=>p.t===t);if(x){if(new Date(x.at).toDateString()===new Date().toDateString()){x.at=x.prev||x.at;delete x.prev}else{x.prev=x.at;x.at=Date.now();toast('أحسنتِ ✓')}}
+    const l=parts(id);const x=l.find(p=>p.t===t);if(x)x.at=Date.now();else l.push({t,at:Date.now()});evAdd('part');const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);toast('انحفظ ✓');return true}
+  if(ds.cpart){const [id,t]=ds.cpart.split('|');const x=parts(id).find(p=>p.t===t);if(x){if(new Date(x.at).toDateString()===new Date().toDateString()){x.at=x.prev||x.at;delete x.prev;evDel('part')}else{x.prev=x.at;x.at=Date.now();evAdd('part');toast('أحسنتِ ✓')}}
     const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);return true}
   if('cmore' in ds){const c=CL();c.day.extra=(c.day.extra||0)+1;save();render();return true}
   if(ds.ctick){const c=CL();const t=c.day.ticks;const on=t.includes(ds.ctick);
-    if(on)c.day.ticks=t.filter(x=>x!==ds.ctick);else{t.push(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
+    if(on){c.day.ticks=t.filter(x=>x!==ds.ctick);evDel(ds.ctick)}else{t.push(ds.ctick);evAdd(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
     save();render();return true}
-  if('ciron' in ds){CL().wash.ironed=true;save();render();toast('تمام ✓');return true}
+  if('ciron' in ds){CL().wash.ironed=true;evAdd('iron');save();render();toast('تمام ✓');return true}
   if(ds.chow){const [pid,i,j]=ds.chow.split('|');const c=CL();c.sub=c.sub||{};const k=cKey(pid,i);const a=c.sub[k]=c.sub[k]||[];const n=+j;
     if(a.includes(n))c.sub[k]=a.filter(x=>x!==n);else a.push(n);save();render();return true}
   if(ds.cproj){cleanProjSheet(ds.cproj);return true}
