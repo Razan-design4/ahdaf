@@ -52,6 +52,7 @@ h3{font-size:17px;margin:0;font-weight:600}
 .card.hero{border:none;background:linear-gradient(160deg,var(--primary) 0%,#163B48 100%);color:#fff}
 .card.hero{background:linear-gradient(160deg,#1F4E5F,#142A35)}
 .card.hero .muted{color:rgba(255,255,255,.78)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.tile{background:var(--surface-2,rgba(255,255,255,.05));border-radius:var(--r-sm,12px);padding:12px 6px;text-align:center;display:flex;flex-direction:column;gap:4px}.tile b{font-size:26px;line-height:1.1;color:var(--gold)}.tile span{font-size:13px;opacity:.85;line-height:1.3}
 .label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600;border:none}
 .chip.gold{background:var(--gold-soft);color:var(--gold)}
@@ -908,12 +909,14 @@ const cKey=(p,i)=>p+':'+i;
 function evAdd(k){const c=CL();c.ev=(c.ev||[]).filter(x=>x.at>Date.now()-60*864e5);c.ev.push({k,at:Date.now()})}
 function evDel(k){const c=CL();const a=c.ev||[];const today=new Date().toDateString();for(let i=a.length-1;i>=0;i--)if(a[i].k===k&&new Date(a[i].at).toDateString()===today){a.splice(i,1);break}}
 const evKind=k=>k.startsWith('fri:')?'fri':k.startsWith('small:')?'small':k;
-function cleanWeek(){const d=new Date().getDay();if(d!==5&&d!==6)return '';const st=new Date();st.setHours(0,0,0,0);st.setDate(st.getDate()-d);
-  const cnt={};(CL().ev||[]).filter(x=>x.at>=st.getTime()).forEach(x=>{const k=evKind(x.k);cnt[k]=(cnt[k]||0)+1});
-  const rows=[['step','خطوات الحملة'],['part','أجزاء من غرف أهلك'],['small','مهام «إذا عندك طاقة»'],['fri','أماكن الجمعة'],['thu','تنظيف غرفتي العادي'],['dish','الصحون'],['wash:me','غسلتي ملابسك'],['wash:fam','غسلتي ملابس أهلك'],['iron','الكوي']].filter(([k])=>cnt[k]);
-  const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
-  return `<div class="card" style="margin-top:14px"><span class="label">${ic('cal')} ملخص أسبوعك</span><p style="margin:8px 0 ${rows.length?'6px':'0'}">${tot?'ما شاء الله عليك 🤍 هذا اللي سويتيه هالأسبوع:':'أسبوع جديد وبداية جديدة، ولا يهمك 🤍'}</p>
-   ${rows.map(([k,t])=>`<div class="row between" style="padding:8px 2px;border-top:1px solid var(--line,rgba(255,255,255,.08))"><span>${t}</span><span style="font-weight:700">${cnt[k]===1?'مرة وحدة':cnt[k]===2?'مرتين':N(cnt[k])+(cnt[k]<11?' مرات':' مرة')}</span></div>`).join('')}</div>`}
+function sumTiles(from,to,title){const cnt={};(CL().ev||[]).filter(x=>x.at>=from&&x.at<to).forEach(x=>{const k=evKind(x.k);cnt[k]=(cnt[k]||0)+1});
+  const rows=[['step','خطوات الحملة'],['part','غرف أهلي'],['small','إذا عندك طاقة'],['fri','أماكن الجمعة'],['thu','تنظيف عادي'],['dish','الصحون'],['wash:me','غسيل ملابسي'],['wash:fam','غسيل أهلي'],['iron','الكوي']].filter(([k])=>cnt[k]);
+  return `<div class="card" style="margin-top:14px"><span class="label">${ic('cal')} ${title}</span>${rows.length?`<div class="tiles">${rows.map(([k,t])=>`<div class="tile"><b>${N(cnt[k])}</b><span>${t}</span></div>`).join('')}</div>`:'<p style="margin:8px 0 0">بداية جديدة، ولا يهمك 🤍</p>'}</div>`}
+const GMONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function cleanWeek(){const now=new Date();const d=now.getDay();let h='';
+  if(d===5){const st=new Date(now);st.setHours(0,0,0,0);st.setDate(st.getDate()-d);h+=sumTiles(st.getTime(),Infinity,'ملخص أسبوعك')}
+  if(now.getDate()<=2){const a=new Date(now.getFullYear(),now.getMonth()-1,1),b=new Date(now.getFullYear(),now.getMonth(),1);h+=sumTiles(a.getTime(),b.getTime(),'ملخص شهر '+GMONTHS[a.getMonth()])}
+  return h}
 function curProject(){const c=CL();return CLEAN_PROJECTS.find(p=>!p.learn&&(p.steps.some((_,i)=>!c.done[cKey(p.id,i)])))}
 function projDone(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);return p.steps.length&&p.steps.every((_,i)=>CL().done[cKey(id,i)])}
 function nextStep(){const p=curProject();if(!p)return null;const i=p.steps.findIndex((_,i)=>!CL().done[cKey(p.id,i)]);return {p,i,t:p.steps[i]}}
