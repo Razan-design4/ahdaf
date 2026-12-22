@@ -520,11 +520,6 @@ function render(){hook.render()}
 
 function td(){const k=new Date().toDateString();if(!S.td||S.td.day!==k)S.td={day:k,done:[],more:[]};return S.td}
 const SLOT={m:['sun','الدرس الصباحي'],e:['moon','للمساء، إذا فضيتي'],d:['star','سلسلتك اليومية'],f:['mic','وقت الفراغ'],s:['moon','']};
-function pickSeason(months){
-  const its=S.items.filter(i=>i.topic==='season'&&months.includes(i.month||9)&&!itemDone(i)).sort((x,y)=>(y.active?1:0)-(x.active?1:0)||x.added-y.added);
-  return its.length?nextUnit(its[0]):null;
-}
-// وقت الفراغ: قناة وحدة كل مرة، اللي صار لها أطول وقت ما سمعتيها، والمقطع اللي بعد آخر واحد شفتيه
 const shortName=t=>{t=String(t||'').replace(/^(قناة|الشيخ|الأستاذ|الاستاذ|د\.)\s*/,'').trim();return t.length>22?t.slice(0,20)+'…':t};
 function pickListen(){
   const l=S.items.filter(i=>i.topic==='listen'&&!itemDone(i));if(!l.length)return null;
@@ -533,28 +528,6 @@ function pickListen(){
   const lp=S.listenPick&&S.listenPick.d===today&&l.find(i=>i.id===S.listenPick.id);if(lp)return nextUnit(lp);
   const cur=l.find(i=>new Date(last(i)).toDateString()===today&&videosOf(i).some(v=>(v.partsDone||0)>0&&!v.done));
   return nextUnit(cur||l.sort((a,b)=>last(a)-last(b))[0]);
-}
-function seasonCard(){
-  const h=hParts();const se=season();
-  let alert='';
-  if(h.m===7){const n=daysUntil(8);if(n<=7)alert=`قرّب شعبان، بعد ${N(n)} أيام نبدأ الاستعداد لرمضان إن شاء الله`}
-  if(h.m===8&&h.d<=3)alert='دخل شعبان! هذا وقت الاستعداد لرمضان، قلبيًا ومعنويًا 🤍';
-  if(!se)return '';
-  const months=h.m===8?[8,7]:[h.m];
-  const u=pickSeason(months);
-  const waiting=h.m===7?S.items.filter(i=>i.topic==='season'&&i.month===8&&!itemDone(i)).length:0;
-  let body='';
-  if(u)body=`<div class="li" style="padding:12px 0 0;min-height:0"><span class="grow"><div class="t">${esc(u.v.title)}</div><div class="s">${esc(u.v.channel||'')}${u.v.duration?'، '+fmtDur(u.v.duration):''}، اختياري</div></span>
-      <a class="iconbtn" href="${ytLink(u.v.id,u.part.from)}" target="_blank" rel="noopener" aria-label="افتحي">${ic('play')}</a><button class="iconbtn" data-done="${u.it.id}|${u.v.id}" aria-label="خلصت">${ic('check')}</button></div>`;
-  else if(h.m===8)body=`<p class="small" style="margin:10px 0 0">أنصحك تضيفين مقاطع عن الاستعداد لرمضان، وأطلعها لك هنا كل يوم. <button class="btn ghost sm" data-go="add" style="margin-top:6px">${ic('plus')} أضيفي</button></p>`;
-  if(waiting)body+=`<p class="small muted" style="margin:10px 0 0">${N(waiting)} ${waiting>2&&waiting<11?'مقاطع':'مقطع'} لرمضان محفوظة لشعبان</p>`;
-  else if(h.m===7&&!u)body+='';
-  return `<div class="card" style="border-color:var(--gold)">
-    ${alert?`<div class="note" style="margin:0 0 12px">${ic('star')} ${alert}</div>`:''}
-    <span class="label" style="color:var(--gold)">${ic('moon')} ${se.title}</span>
-    <div class="small muted" style="margin:4px 0 8px">${se.sub}</div><div class="bar"><i style="width:${se.pct*100}%"></i></div>
-    ${body}
-  </div>`;
 }
 function viewTopics(){
   let h=`<header class="top"><div><h1>المواضيع</h1></div></header>
@@ -986,7 +959,7 @@ return {
   series:()=>Object.keys(TOPICS).filter(t=>t!=='listen').map(t=>{const l=topicItems(t).filter(i=>i.type==='series'&&!itemDone(i)),a=l.find(i=>i.active)||l.sort(qcmp)[0];if(!a)return null;const p=itemProgress(a);return {id:a.id,topic:TOPICS[t].name,dn:p.epsDone,of:p.eps,pct:p.pct*100}}).filter(Boolean),
   toReview:()=>S.items.filter(i=>!i.confirmed).length,
   fawaid:()=>(S.fawaid||[]).length,
-  season:seasonCard,weekLearn:weekSummary,weekClean:cleanWeek,parts:partsHtml,chips:hackChips,
+  weekLearn:weekSummary,weekClean:cleanWeek,parts:partsHtml,chips:hackChips,
   fresh(id,at){const c=CL();c.last=c.last||{};const was=c.last[id];c.last[id]=at||Date.now();save();return was},
   stats(a,b){return {lessons:S.doneLog.filter(x=>x>=a&&x<b).length,clean:(CL().ev||[]).filter(x=>x.k==='step'&&x.at>=a&&x.at<b).length}},
   slim(){compact();localStorage.setItem(KEY,JSON.stringify(S))},
