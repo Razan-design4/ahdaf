@@ -197,7 +197,7 @@ ${dueNow(k).replace('{{TASKS}}', () => `<section class="card"><div class="top"><
     const d = day(cd()), hs = active(cd()).filter(h => h.sec === 'health'), w = hs.find(h => h.id === 'walk');
     return head('صحتي', dayName(), backToday()) + segLife() + strip() + `<div class="stack two">${waterCard(d)}
     <div class="col">${w ? `<button class="card walk" data-a="hab|walk" aria-pressed="${!!(d.h || {}).walk}"><span class="ic">${I((d.h || {}).walk ? 'check' : 'walk')}</span><span><h2>${E(w.n)}</h2><span class="mut">${(d.h || {}).walk ? 'مشيتي اليوم' : 'اضغطي لما تمشين'}</span></span></button>` : ''}
-    <section class="card"><div class="top"><h2>ساعات نومي</h2><span class="mut sm">الهدف ٧ إلى ٩</span></div>${gauge(d.sleep)}<div class="step"><button class="ib" data-a="sleep|-0.5" aria-label="أقل نص ساعة">${I('minus')}</button><input id="sleep" data-sleep inputmode="decimal" value="${d.sleep ? n(d.sleep) : ''}" placeholder="٠" aria-label="ساعات النوم"><button class="ib" data-a="sleep|0.5" aria-label="أكثر نص ساعة">${I('plus')}</button></div></section>
+    <section class="card"><div class="top"><h2>ساعات نومي</h2><span class="mut sm">الهدف ٧ إلى ٩</span>${sleepBtn()}</div>${gauge(d.sleep)}<div class="step"><button class="ib" data-a="sleep|-0.5" aria-label="أقل نص ساعة">${I('minus')}</button><input id="sleep" data-sleep inputmode="decimal" value="${d.sleep ? n(d.sleep) : ''}" placeholder="٠" aria-label="ساعات النوم"><button class="ib" data-a="sleep|0.5" aria-label="أكثر نص ساعة">${I('plus')}</button></div></section>
     <section class="card"><div class="top"><h2>خطواتي اليومية</h2></div>${hs.length > (w ? 1 : 0) ? `<div class="habs">${hs.filter(h => h !== w).map(h => habBtn(h, d, 1)).join('')}</div>` : '<p class="empty">ما أضفتي خطوات هنا.</p>'}<button class="btn link" data-a="sheet|habit|new|health">${I('plus')}أضيفي خطوة</button></section></div></div>`;
   },
   care() {
@@ -322,11 +322,11 @@ const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const nowH = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 /* كل المستحق في اليوم. o ترتيبه الحين، و null يعني مو وقته */
 const dueAll = k => {
-  const d = day(k), now = k === today(), h = nowH(), at = prayAt(), cp = now ? PR[at.filter(t => t <= h).length - 1] : null, am = h < at[2], out = [];
+  const d = day(k), now = k === today(), h = nowH(), at = prayAt(), cp = now ? PR[at.filter(t => t <= h).length - 1] : null, am = h < at[2], rise = 2 * at[1] - at[3], out = [];
   const col = x => x.sec === 'life' ? 'moon' : x.sec;
   active(k).forEach(x => {
     if (x.pray && noPray(k)) return;
-    const o = x.pray ? (x.id === cp ? 0 : null) : x.id === 'adhkar_am' ? (am && h >= at[0] ? 1 : null) : x.id === 'adhkar_pm' ? (am ? null : 1) : 6;
+    const o = x.pray ? (x.id === cp ? 0 : null) : x.id === 'adhkar_am' ? (h >= at[0] && h < rise ? 1 : null) : x.id === 'adhkar_pm' ? (am ? null : 1) : 6;
     out.push({ id: x.id, c: col(x), n: E(x.n), on: !!(d.h || {})[x.id], a: 'hab|' + x.id, o, icon: { walk: 'walk', health: 'health', care: 'care', work: 'work', deen: 'deen', life: 'today' }[x.id === 'walk' ? 'walk' : x.sec], pray: x.pray });
   });
   tasksOf(d).filter(t => (t.t || '').trim()).forEach(t => out.push({ id: 't' + t.i, c: 'moon', n: E(t.t), on: !!t.d, a: 'task|' + t.i, o: 3, icon: 'check', task: 1 }));
@@ -512,6 +512,23 @@ forms.cycle = () => {
   if (Object.entries(Store.get('cycle').items || {}).some(([i, x]) => x && i !== id && x.s <= end && (cycEndDay(x) || add(x.s, CYMAX - 1)) >= d.s)) return bad('هالأيام فيها دورة مسجلة من قبل');
   Store.edit('cycle', { items: { [id === 'new' ? uid('c') : id]: { s: d.s, n: n0 } } }); closeSheet(); toast('الصلوات ما تنحسب هالأيام');
 };
+/* نمت وقمت: نحفظ وقت النوم في المستند sleep، وعند «قمت» تنضاف الساعات ليوم الاستيقاظ */
+ICON.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>';
+const sleepBtn = () => { if (cd() !== today()) return ''; const at = Store.get('sleep').at; return `<button class="ib zz" data-a="${at ? 'woke' : 'slept'}" aria-label="${at ? 'قمت' : 'نمت'}">${I(at ? 'sun' : 'today')}</button>`; };
+/* النوم اللي يبدأ من ٧ الليل ينحسب لليلة، يعني ليوم بكرة، حتى لو قمتي قبل ١٢ ورجعتي نمتي */
+const sleepDay = at => { const d = new Date(at), k = K(d), e = d.getHours() >= 19 ? add(k, 1) : k; return e > today() || today() === k ? e : today(); };
+Object.assign(act, {
+  slept() { Store.edit('sleep', { at: Date.now() }); toast('نوم العافية، واضغطي الشمس إذا قمتي', () => { Store.edit('sleep', { at: null }); render(); }); },
+  woke() {
+    const at = Store.get('sleep').at, k = sleepDay(at), was = day(k).sleep || null, h = (Date.now() - at) / 36e5;
+    Store.edit('sleep', { at: null });
+    const back = () => { Store.edit('sleep', { at }); dset(k, { sleep: was }); render(); };
+    if (h < 1 / 6) return toast('ما انحسبت، أقل من ١٠ دقايق', back);
+    if (h > 16) return toast('شكلك نسيتي تضغطين الشمس، حددي ساعاتك بالمؤشر', back);
+    dset(k, { sleep: Math.min(24, Math.round(((was || 0) + h) * 60) / 60) });
+    toast(was ? 'انضافت لنومك' : 'انحسب نومك', back);
+  },
+});
 
 /* ---------- الكتابة والصوت ---------- */
 const write = (bind, text) => { const [id, f] = bind.split('~'); Store.edit(id, { [f]: text }); };
