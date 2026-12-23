@@ -323,6 +323,10 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 .hday{align-items:flex-start}.hday>.ib,.hday>.pts{margin-top:14px}.hday .mut{white-space:nowrap}
 .mrow{display:flex;align-items:center;gap:8px;min-height:44px}.mrow+.mrow{border-top:1px solid var(--line)}.mrow .dbx{margin-inline:-11px -4px;flex:none}.mt{flex:1;text-align:start;min-height:44px;padding:8px 0;overflow-wrap:anywhere}.mrow .chip{flex:none}.mrow.off .mt{color:var(--mut)}.mrow input{flex:1;min-height:38px;margin-block:3px}
 
+/* تشغيل الأقسام */
+.sws>div>h3{color:var(--mut);font-size:12px}.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;text-align:start}.swr span{overflow-wrap:anywhere}.swr i{flex:none}.swr+.swr{border-top:1px solid var(--line)}
+.swr i{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .2s}.swr i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s}.swr[aria-checked=true] i{background:var(--moon)}.swr[aria-checked=true] i::after{transform:translateX(-16px);background:var(--moonink)}
+
 /* ============ شاشات ونوافذ طلب العلم والتنظيف الأصلية، بنفس مقاسات البلانر ============ */
 .lg{--text:var(--ink);--text-2:var(--mut);--text-3:var(--mut);--surface:var(--card);--surface-2:var(--card2);--primary:var(--deen);--gold:var(--moon);--gold-bar:var(--moon);--success:var(--money);--danger:var(--bad);--r-sm:var(--r2)}
 .lact{margin-top:10px;flex-wrap:nowrap}.lnk{justify-content:space-between}.card.tx{width:100%;min-height:44px;padding-inline:var(--e)}.card.tx .i{width:18px;height:18px;color:var(--mut)}.lmore{gap:20px}
