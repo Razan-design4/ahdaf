@@ -311,6 +311,10 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 /* المشي */
 .wlk .top{margin-bottom:8px}.wlk .bar+p{margin-top:6px}.stp{display:flex;align-items:center;gap:8px;margin-inline-start:auto}.card.wlk>.top .stp .ib{background:var(--card2);margin:0;width:32px;height:32px}.stp .i{width:16px;height:16px}.stp b{min-width:28px;text-align:center;font-size:16px;font-weight:600}.stp .ib[disabled]{opacity:.4}
 
+/* السلاسل */
+.stk{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;align-items:center;gap:8px;min-height:40px}.stk+.stk{border-top:1px solid var(--line)}.stk b{font-weight:600}
+.mds{display:flex;gap:8px}.mds i{font-style:normal;position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:11px;color:var(--mut);background:radial-gradient(closest-side,var(--card) 87%,#0000 88%),conic-gradient(from 0deg,var(--c) var(--p),var(--line) 0)}.mds .won{background:var(--moon);color:var(--moonink);font-weight:600}
+
 /* ============ شاشات ونوافذ طلب العلم والتنظيف الأصلية، بنفس مقاسات البلانر ============ */
 .lg{--text:var(--ink);--text-2:var(--mut);--text-3:var(--mut);--surface:var(--card);--surface-2:var(--card2);--primary:var(--deen);--gold:var(--moon);--gold-bar:var(--moon);--success:var(--money);--danger:var(--bad);--r-sm:var(--r2)}
 .lact{margin-top:10px;flex-wrap:nowrap}.lnk{justify-content:space-between}.card.tx{width:100%;min-height:44px;padding-inline:var(--e)}.card.tx .i{width:18px;height:18px;color:var(--mut)}.lmore{gap:20px}
