@@ -367,8 +367,8 @@ const MEDALS = [3, 7, 14, 30];
 const daysN = v => v === 1 ? 'يوم واحد' : v === 2 ? 'يومين' : `${n(v)} ${v % 100 >= 3 && v % 100 <= 10 || !v ? 'أيام' : 'يوم'}`;
 /* ids الخطوات اللي لازم تكمل كلها باليوم. rest توقف السلسلة أيام الدورة وما تقطعها */
 const STREAKS = [
-  { n: 'الصلاة', c: 'deen', ids: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'], rest: 1 }, { n: 'القرآن', c: 'deen', ids: ['quran'], rest: 1 },
-  { n: 'الأذكار', c: 'deen', ids: ['adhkar_am', 'adhkar_pm'] }, { n: 'الموية', c: 'health' }, { n: 'المشي', c: 'health', ids: ['walk'] },
+  { n: 'الصلاة', ids: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'], rest: 1 }, { n: 'القرآن', ids: ['quran'], rest: 1 },
+  { n: 'الأذكار', ids: ['adhkar_am', 'adhkar_pm'] }, { n: 'الموية' }, { n: 'المشي', ids: ['walk'] },
 ];
 const streaks = () => {
   const all = habits(), t = today(), rows = STREAKS.filter(s => !s.ids || active(t, all).some(h => s.ids.includes(h.id))).map(s => ({ ...s, run: 0, best: 0 }));
@@ -384,11 +384,11 @@ const streaks = () => {
   }
   return rows;
 };
-/* الميدالية اللي وصلتيها تبقى لك، واللي بعدها يمتلي إطارها مع أيامك */
-const streakCard = () => `<section class="card span" id="streaks"><div class="top"><h2>سلاسلك</h2><span class="mut sm">كل يوم يقربك من ميدالية</span></div>${streaks().map(s => {
+/* الميدالية اللي وصلتيها تبقى لك لو انقطعتي، والشريط يمشي مع أيامك للي بعدها */
+const streakCard = () => `<section class="card span" id="streaks"><div class="top"><h2>سلاسلك</h2><span class="mut sm">كل يوم يقربك من ميدالية</span></div><div class="stks">${streaks().map(s => {
   const next = MEDALS.find(m => m > s.best);
-  return `<div class="stk" style="--c:var(--${s.c})"><span>${s.n}</span><b>${daysN(s.run)}</b><span class="mds">${MEDALS.map(m => `<i class="${s.best >= m ? 'won' : ''}" style="--p:${m === next ? Math.round(s.run / m * 100) : 0}%" role="img" aria-label="ميدالية ${daysN(m)}${s.best >= m ? '، أخذتيها' : ''}">${n(m)}</i>`).join('')}</span></div>`;
-}).join('')}</section>`;
+  return `<article class="stk"><h3>${s.n}</h3><div class="sn"><span role="img" aria-label="${n(s.run)}">${dots(s.run, 24)}</span><b>${s.run === 1 || s.run > 10 ? 'يوم متتالي' : 'أيام متتالية'}</b></div><p>${next ? `الميدالية بعد ${daysN(next - s.run)}` : 'أخذتي كل الميداليات'}</p>${bar(next ? s.run / next * 100 : 100)}<div class="mds">${MEDALS.map(m => `<i class="${s.best >= m ? 'won' : ''}" role="img" aria-label="ميدالية ${daysN(m)}${s.best >= m ? '، أخذتيها' : ''}">${n(m)}</i>`).join('')}</div></article>`;
+}).join('')}</div></section>`;
 
 /* ---------- النوافذ ---------- */
 const top = t => `<div class="hline"><h2 class="grow" id="sheetTitle">${t}</h2><button type="button" class="ib flat" data-a="close" aria-label="إغلاق">${I('x')}</button></div>`;
