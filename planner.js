@@ -239,7 +239,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
   },
   rewards() {
     const p = points(), rs = Store.list('r-').filter(r => !r.del).sort((a, b) => a.cost - b.cost), xs = Store.list('x-').filter(x => !x.del).sort((a, b) => b.o - a.o), lv = Math.floor(p.got / 500) + 1, into = p.got % 500;
-    return head('المكافآت') + segGoals() + `<div class="stack two"><section class="card span"><p class="mut">نقاطك</p><p class="num" style="line-height:1.3;font-weight:600;color:var(--moon);font-size:24px">${n(p.left)}</p><p style="margin:8px 0">المستوى ${n(lv)}، باقي ${n(500 - into)} نقطة على اللي بعده</p>${bar(into / 5)}<p class="note">كل خطوة ${n(P.habit)}، كل مهمة ${n(P.task)}، هدف الموية ${n(P.water)}، وهدف كامل ${n(P.goal)}. النقاط ما تنقص لو فاتك يوم.</p></section>
+    return head('المكافآت') + segGoals() + `<div class="stack two"><section class="card span"><p class="mut">نقاطك</p><p class="num" style="line-height:1.3;font-weight:600;color:var(--moon);font-size:24px">${n(p.left)}</p><p style="margin:8px 0">المستوى ${n(lv)}، باقي ${n(500 - into)} نقطة على اللي بعده</p>${bar(into / 5)}<p class="note">كل خطوة ${n(P.habit)}، كل مهمة ${n(P.task)}، هدف الموية ${n(P.water)}، وهدف كامل ${n(P.goal)}. النقاط ما تنقص لو فاتك يوم.</p></section>${streaks().length ? streakCard() : ''}
     <section class="card"><div class="top"><h2>أكافئ نفسي بـ</h2><button class="ib flat" data-a="sheet|reward|new" aria-label="مكافأة جديدة">${I('plus')}</button></div>${rs.map(r => `<div data-k="${r.id}" style="padding-bottom:16px"><div class="hline"><h3 class="grow">${E(r.n)}</h3><button class="ib flat" data-a="sheet|reward|${r.id}" aria-label="تعديل ${E(r.n)}">${I('edit')}</button><button class="btn${p.left >= r.cost ? ' main' : ''}" data-a="redeem|${r.id}"${p.left >= r.cost ? '' : ' disabled'}>${p.left >= r.cost ? 'خذيها' : 'باقي ' + n(r.cost - p.left)}</button></div>${bar(p.left / r.cost * 100)}<p class="mut sm">${n(r.cost)} نقطة</p></div>`).join('') || `<p class="empty">أضيفي شي تحبينه وحددي كم نقطة يستاهل، مثل:</p><div class="chips">${[['طلعة قهوة', 300], ['كتاب جديد', 800], ['هدية لنفسي', 2000]].map(x => `<button class="chip" data-a="quickReward|${x[0]}|${x[1]}">${I('plus')}${x[0]}، ${n(x[1])}</button>`).join('')}</div>`}</section>
     ${xs.length ? `<section class="card"><div class="top"><h2>أخذتها</h2></div>${xs.map(x => `<div class="hline" data-k="${x.id}"><span class="grow">${E(x.n)}<br><span class="mut sm">${fmt(x.date, { day: 'numeric', month: 'long' })}، ${n(x.cost)} نقطة</span></span><button class="btn link" data-a="unredeem|${x.id}">إرجاع</button></div>`).join('')}</section>` : ''}</div>`;
   },
@@ -374,6 +374,33 @@ const minds = () => Object.entries(Store.get('mind').items || {}).filter(([, x])
 const mindBtn = () => `<button class="ib" data-a="sheet|mind" aria-label="في بالي">${I('bulb')}</button>`;
 /* خطة أمس اللي ما نقلتيها لليوم */
 const planFresh = () => { const k = today(), have = [...tasksOf(day(k)).map(t => (t.t || '').trim()), ...minds().filter(x => x.on === k || x.d === k).map(x => x.t)]; return (day(add(k, -1)).plan || '').split('\n').map(s => s.trim()).filter(p => p && !have.includes(p)); };
+/* ---------- السلاسل: كم يوم ورا بعض، تنحسب من الأيام المحفوظة بدون ما نحفظ شي جديد ---------- */
+const MEDALS = [3, 7, 14, 30];
+const daysN = v => v === 1 ? 'يوم واحد' : v === 2 ? 'يومين' : `${n(v)} ${v % 100 >= 3 && v % 100 <= 10 || !v ? 'أيام' : 'يوم'}`;
+/* ids الخطوات اللي لازم تكمل كلها باليوم. rest توقف السلسلة أيام الدورة وما تقطعها */
+const STREAKS = [
+  { n: 'الصلاة', ids: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'], rest: 1 }, { n: 'القرآن', ids: ['quran'], rest: 1 },
+  { n: 'الأذكار', ids: ['adhkar_am', 'adhkar_pm'] }, { n: 'الموية' }, { n: 'المشي', ids: ['walk'] },
+];
+const streaks = () => {
+  const all = habits(), t = today(), rows = STREAKS.filter(s => !s.ids ? secOn('health') : active(t, all).some(h => s.ids.includes(h.id))).map(s => ({ ...s, run: 0, best: 0 }));
+  const ks = Store.list('d-').filter(logged).map(d => d.id.slice(2)).filter(k => k <= t).sort();
+  for (let k = ks[0] || t; k <= t; k = add(k, 1)) {
+    const d = day(k), on = active(k, all).map(h => h.id), off = noPray(k);
+    for (const s of rows) {
+      const ids = s.ids && s.ids.filter(id => on.includes(id));
+      if (ids && !ids.length || s.rest && off) continue;
+      if (ids ? ids.every(id => (d.h || {})[id]) : waterF(d) >= 1) s.best = Math.max(s.best, ++s.run);
+      else if (k !== t) s.run = 0;
+    }
+  }
+  return rows;
+};
+/* الميدالية اللي وصلتيها تبقى لك لو انقطعتي، والشريط يمشي مع أيامك للي بعدها */
+const streakCard = () => `<section class="card span" id="streaks"><div class="top"><h2>سلاسلك</h2><span class="mut sm">كل يوم يقربك من ميدالية</span></div><div class="stks">${streaks().map(s => {
+  const next = MEDALS.find(m => m > s.best);
+  return `<article class="stk"><h3>${s.n}</h3><div class="sn"><span role="img" aria-label="${n(s.run)}">${dots(s.run, 24)}</span><b>${s.run === 1 || s.run > 10 ? 'يوم متتالي' : 'أيام متتالية'}</b></div><p>${next ? `الميدالية بعد ${daysN(next - s.run)}` : 'أخذتي كل الميداليات'}</p>${bar(next ? s.run / next * 100 : 100)}<div class="mds">${MEDALS.map(m => `<i class="${s.best >= m ? 'won' : ''}" role="img" aria-label="ميدالية ${daysN(m)}${s.best >= m ? '، أخذتيها' : ''}">${n(m)}</i>`).join('')}</div></article>`;
+}).join('')}</div></section>`;
 
 /* ---------- النوافذ ---------- */
 const top = t => `<div class="hline"><h2 class="grow" id="sheetTitle">${t}</h2><button type="button" class="ib flat" data-a="close" aria-label="إغلاق">${I('x')}</button></div>`;
