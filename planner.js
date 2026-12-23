@@ -196,7 +196,7 @@ ${dueNow(k).replace('{{TASKS}}', () => `<section class="card"><div class="top"><
   health() {
     const d = day(cd()), hs = active(cd()).filter(h => h.sec === 'health'), w = hs.find(h => h.id === 'walk');
     return head('صحتي', dayName(), backToday()) + segLife() + strip() + `<div class="stack two">${waterCard(d)}
-    <div class="col">${w ? `<button class="card walk" data-a="hab|walk" aria-pressed="${!!(d.h || {}).walk}"><span class="ic">${I((d.h || {}).walk ? 'check' : 'walk')}</span><span><h2>${E(w.n)}</h2><span class="mut">${(d.h || {}).walk ? 'مشيتي اليوم' : 'اضغطي لما تمشين'}</span></span></button>` : ''}
+    <div class="col">${w ? walkCard(w, d) : ''}
     <section class="card"><div class="top"><h2>ساعات نومي</h2><span class="mut sm">الهدف ٧ إلى ٩</span>${sleepBtn()}</div>${gauge(d.sleep)}<div class="step"><button class="ib" data-a="sleep|-0.5" aria-label="أقل نص ساعة">${I('minus')}</button><input id="sleep" data-sleep inputmode="decimal" value="${d.sleep ? n(d.sleep) : ''}" placeholder="٠" aria-label="ساعات النوم"><button class="ib" data-a="sleep|0.5" aria-label="أكثر نص ساعة">${I('plus')}</button></div></section>
     <section class="card"><div class="top"><h2>خطواتي اليومية</h2></div>${hs.length > (w ? 1 : 0) ? `<div class="habs">${hs.filter(h => h !== w).map(h => habBtn(h, d, 1)).join('')}</div>` : '<p class="empty">ما أضفتي خطوات هنا.</p>'}<button class="btn link" data-a="sheet|habit|new|health">${I('plus')}أضيفي خطوة</button></section></div></div>`;
   },
@@ -528,6 +528,17 @@ Object.assign(act, {
     if (h > 16) return toast('شكلك نسيتي تضغطين الشمس، حددي ساعاتك بالمؤشر', back);
     dset(k, { sleep: Math.min(24, Math.round(((was || 0) + h) * 60) / 60) });
     toast(was ? 'انضافت لنومك' : 'انحسب نومك', back);
+  },
+});
+/* المشي بالدقايق: wm دقايق اليوم، وh.walk علامة «مشيتي». العلامة لحالها بدون دقايق تنحسب الهدف كامل، فالأيام القديمة تبقى محسوبة */
+const WALK = 30, WSTEP = 5;
+const walkMin = d => (d.h || {}).walk ? Math.max(d.wm || 0, WALK) : Math.min(d.wm || 0, WALK - WSTEP);
+const walkCard = (w, d) => { const m = walkMin(d); return `<section class="card wlk"><div class="top"><h2>${E(w.n)}</h2><span class="stp"><button class="ib" data-a="walk|-1" aria-label="أقل ${n(WSTEP)} دقايق"${m ? '' : ' disabled'}>${I('minus')}</button><b class="num" aria-live="polite">${n(m)}</b><button class="ib" data-a="walk|1" aria-label="أكثر ${n(WSTEP)} دقايق">${I('plus')}</button><span class="mut sm">دقيقة</span></span></div>${bar(m / WALK * 100, 'health')}<p class="mut sm">الهدف ${n(WALK)} دقيقة</p></section>`; };
+Object.assign(act, {
+  walk(x) {
+    const k = cd(), d = day(k), m = Math.max(0, Math.min(600, walkMin(d) + x * WSTEP)), was = !!(d.h || {}).walk, on = m >= WALK;
+    withParty(k, () => dset(k, on === was ? { wm: m } : { wm: m, h: { walk: on } }));
+    if (on && !was && !$('party').innerHTML) party('كفو، مشيتي اليوم!');
   },
 });
 

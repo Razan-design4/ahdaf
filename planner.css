@@ -308,6 +308,9 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 
 .zz{color:var(--moon)}.top:has(.zz)>.mut{margin-inline-start:auto}.zz .i{width:22px;height:22px}
 
+/* المشي */
+.wlk .top{margin-bottom:8px}.wlk .bar+p{margin-top:6px}.stp{display:flex;align-items:center;gap:8px;margin-inline-start:auto}.card.wlk>.top .stp .ib{background:var(--card2);margin:0;width:32px;height:32px}.stp .i{width:16px;height:16px}.stp b{min-width:28px;text-align:center;font-size:16px;font-weight:600}.stp .ib[disabled]{opacity:.4}
+
 /* ============ شاشات ونوافذ طلب العلم والتنظيف الأصلية، بنفس مقاسات البلانر ============ */
 .lg{--text:var(--ink);--text-2:var(--mut);--text-3:var(--mut);--surface:var(--card);--surface-2:var(--card2);--primary:var(--deen);--gold:var(--moon);--gold-bar:var(--moon);--success:var(--money);--danger:var(--bad);--r-sm:var(--r2)}
 .lact{margin-top:10px;flex-wrap:nowrap}.lnk{justify-content:space-between}.card.tx{width:100%;min-height:44px;padding-inline:var(--e)}.card.tx .i{width:18px;height:18px;color:var(--mut)}.lmore{gap:20px}
