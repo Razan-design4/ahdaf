@@ -366,3 +366,4 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 .lg .sheet>.chip:nth-child(2),.lg .sheet>.row:nth-child(2){margin-top:12px}.lg .sheet>.row.between:nth-child(2){padding-inline-end:44px}.lg .sheet>h1:nth-child(2){margin-top:12px!important}
 @keyframes lgf{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.sheet-bg.lg{animation:none}}
+.hab .ironi{width:26px;height:26px;color:var(--work)}.hab[aria-pressed=true] .ironi{opacity:.5}

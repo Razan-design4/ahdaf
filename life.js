@@ -763,7 +763,7 @@ function cleanClick(b,ds){
     const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);return true}
   if('cmore' in ds){const c=CL();c.day.extra=(c.day.extra||0)+1;save();render();return true}
   if(ds.ctick){const c=CL();const t=c.day.ticks;const on=t.includes(ds.ctick);
-    if(on){c.day.ticks=t.filter(x=>x!==ds.ctick);evDel(ds.ctick)}else{t.push(ds.ctick);evAdd(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
+    if(on){c.day.ticks=t.filter(x=>x!==ds.ctick);evDel(ds.ctick)}else{t.push(ds.ctick);evAdd(ds.ctick);{const r=ROOMS.find(r=>r.fri&&'fri:'+r.fri===ds.ctick);if(r)cleanedRoom(r.id);if(ds.ctick==='thu'||ds.ctick==='month')cleanedRoom('myroom')}if(ds.ctick==='iron'&&c.wash)c.wash.ironed=true;if(ds.ctick.startsWith('wash:'))c.wash={who:ds.ctick.slice(5),at:Date.now(),ironed:false}}
     save();render();return true}
   if('ciron' in ds){CL().wash.ironed=true;evAdd('iron');save();render();toast('تمام ✓');return true}
   if(ds.chow){const [pid,i,j]=ds.chow.split('|');const c=CL();c.sub=c.sub||{};const k=cKey(pid,i);const a=c.sub[k]=c.sub[k]||[];const n=+j;
