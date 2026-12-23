@@ -408,4 +408,4 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 .cz-wk button{gap:3px;color:var(--mut);font-size:12px}.cz-wk span{line-height:1.3}.cz-wk .pp{width:26px;height:26px}.cz-wk [aria-pressed=true]{color:var(--ink)}.cz-wk [aria-pressed=true] i{background:#5d4060;box-shadow:0 0 0 2px var(--care)}.cz-wk .pr{color:var(--moon)}.cz-wk .pr i{box-shadow:0 0 0 1.5px var(--moon)}
 .cz-q{position:relative;display:flex!important;flex-direction:row!important;align-items:center}.cz-q .i{position:absolute;inset-inline-start:12px;width:18px;height:18px;color:var(--mut)}.cz-q input{padding-inline-start:38px;border-radius:22px;width:100%}.cz-find{min-height:80dvh;align-content:start}
 @media(prefers-reduced-motion:reduce){.cz-am{animation:none}}
-.cz-tb{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between}.cz-tb button{min-height:40px;padding:0 6px;font-size:13px;color:var(--mut)}.cz-tb [aria-pressed=true]{color:var(--care);font-weight:600;box-shadow:inset 0 -2px var(--care)}
+.hab .ironi{width:26px;height:26px;color:var(--work)}.hab[aria-pressed=true] .ironi{opacity:.5}

@@ -272,6 +272,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
 Object.assign(ICON, {
   learn: '<path d="M3 9l9-4.500L21 9l-9 4.500zM7 11.200V16c1.500 1.300 3.200 2 5 2s3.500-.7 5-2v-4.800M21 9v5"/>',
   clean: '<path d="M12 4l1.700 4.800L18.500 10.500l-4.800 1.700L12 17l-1.700-4.800L5.500 10.500l4.800-1.700zM18.500 15.500l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/>',
+  iron: '<path d="M3 18h18v-4.500a5 5 0 0 0-5-5H11c-4.500 0-7.300 3.500-8 9.500zM9 8.500V6h8.500a2 2 0 0 1 2 2v3M8.500 14.500h.01M12 14.500h.01M15.500 14.500h.01"/>',
   play: '<path d="M8 5.500l11 6.500-11 6.500z"/>', heart: '<path d="M12 20s-7.500-4.500-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/>',
 });
 const EMOJI = /[\u2713\u2728\u{1F90D}\u{1F389}\u{1F4A1}]/gu;
@@ -305,7 +306,7 @@ Object.assign(page, {
     const ex = c.extra.length ? `<div class="habs${c.fri ? '' : ' one'}">${c.extra.map(x => tick('lf|ctick|' + x.id, x.on, E(x.t), 'work')).join('')}</div>` : '';
     return head('تنظيف البيت', WD[new Date().getDay()]) + segGoals() + `<div class="stack two"><section class="card">${c.fri ? `<div class="top"><h2>الجمعة</h2></div>${ex}${old(Life.chips(c.extra.map(x => x.t).join(' ')))}` : ''}${main.length ? `<div class="top"${c.fri ? ' style="margin-top:8px"' : ''}><h2>خطوة اليوم</h2><span class="mut sm">${E(main[0].name)}</span></div>${main.map(x => `<div class="habs one">${tick('cst|' + x.ref, x.on, E(x.t), 'work')}</div>${old(Life.chips(x.t))}${how(x)}`).join('')}` : c.over ? '<h2>خلصتي كل الأماكن</h2>' : ''}${c.fri ? '' : ex}${!c.steps.length && !c.over ? `<button class="btn link" data-a="lf|cmore|1">${I('plus')}زيدي خطوة</button>` : ''}${c.proj ? `<div class="kv"><button class="btn link" style="padding:0;justify-content:start" data-a="lf|cproj|${c.proj.id}">${E(c.proj.name)}</button>${bar(c.proj.dn / c.proj.of * 100, 'work')}<b class="num">${n(c.proj.dn)} من ${n(c.proj.of)}</b></div>` : ''}<button class="btn link" data-a="projs">كل الأماكن</button></section>
     <section class="card"><div class="top"><h2>إذا عندك طاقة</h2></div><div class="chips">${c.energy.map(x => `<button class="chip" data-a="lf|cpick|${x.id}" aria-pressed="${c.pick === x.id}">${x.name}</button>`).join('')}</div>${en ? en.learn ? old(Life.parts(en.id)) : `<div class="habs one" style="margin-top:6px">${tick('lf|ctick|small:' + en.id, T('small:' + en.id), E(en.t), 'work')}</div>${old(Life.chips(en.name + ' ' + en.t))}` : ''}</section>
-    <section class="card"><div class="top"><h2>إذا فيه</h2></div><div class="habs">${[['dish', 'صحون'], ['wash:me', 'غسلت ملابسي'], ['wash:fam', 'غسلت ملابس أهلي']].map(x => tick('lf|ctick|' + x[0], T(x[0]), x[1], 'work')).join('')}${c.iron ? tick('lf|ciron|1', false, c.iron.who === 'fam' ? 'كويت ملابس أهلي' : 'كويت ملابسي', 'work') : ''}</div></section>
+    <section class="card"><div class="top"><h2>إذا فيه</h2></div><div class="habs">${[['dish', 'صحون'], ['wash:me', 'غسلت ملابسي'], ['wash:fam', 'غسلت ملابس أهلي']].map(x => tick('lf|ctick|' + x[0], T(x[0]), x[1], 'work')).join('')}<button class="hab" style="--c:var(--work)" data-a="lf|ctick|iron" aria-pressed="${T('iron')}" aria-label="الكوي"><span class="box">${I('check')}</span>${I('iron', 'ironi')}</button></div></section>
     <section class="card"><div class="top"><h2>حالة البيت</h2></div>${fr.map(h => `<button class="kv kb" data-a="cfresh|${h.id}" aria-label="نظفت ${h.name}"><span>${h.name}</span>${bar(Math.max(4, h.p), h.p > 60 ? 'money' : h.p > 30 ? 'moon' : 'bad')}<span class="mut sm">${h.p > 60 ? 'نظيفة' : h.p > 30 ? 'قربت' : 'تحتاج'}</span></button>`).join('')}<p class="note">نظفتي مكان؟ اضغطي عليه ويتعبى شريطه.</p></section>
     <section class="card"><div class="top"><h2>هاكاتي</h2><button class="ib flat" data-a="lf|hadd|1" aria-label="هاك جديد">${I('plus')}</button></div>${c.hacks.map(h => `<button class="tx" data-k="${h.id}" data-a="lf|hview|${h.id}"><span><b>${E(h.title)}</b>${h.items ? `<br><span class="mut sm">${E(h.items)}</span>` : ''}</span></button>`).join('')}</section>${old(Life.weekClean())}</div>`;
   },
@@ -777,7 +778,7 @@ const cplain = t => t.replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا')
 const csug = (d, q) => {
   const c = {}; for (const h of Store.list('h-')) if (h.mix && h.sec === 'care') for (const x of h.mix.ing || []) c[x] = (c[x] || 0) + (h.ck === d.ck ? 100 : 1);
   const mineI = Object.keys(c).sort((a, b) => c[b] - c[a]), all = [...new Set([...mineI.filter(x => c[x] >= 100), ...CBASE, ...d.seen, ...CING[d.ck], ...mineI, ...Object.values(CING).flat(), ...CHERB])];
-  const t = q.trim(), hit = x => cplain(x + ' ' + ((HERBL.find(h => h[0] === x) || [])[1] || '')).includes(cplain(t)), near = x => { const a = cplain(x), b = cplain(t); return a === b ? 0 : a.startsWith(b) ? 1 : a.includes(' ' + b) ? 2 : 3; }, l = t ? all.filter(hit).sort((a, b) => near(a) - near(b)).slice(0, 8) : HERBS[d.tab] ? HERBS[d.tab][1].map(h => h[0]) : [], tile = x => `<button type="button" class="cz-t${d.ing.includes(x) ? ' on' : ''}" data-a="cing|${E(x)}">${cdot(ingPic(x))}<span>${E(x)}</span></button>`;
+  const t = q.trim(), hit = x => cplain(x + ' ' + ((HERBL.find(h => h[0] === x) || [])[1] || '')).includes(cplain(t)), near = x => { const a = cplain(x), b = cplain(t); return a === b ? 0 : a.startsWith(b) ? 1 : a.includes(' ' + b) ? 2 : 3; }, l = t ? all.filter(hit).sort((a, b) => near(a) - near(b)).slice(0, 8) : [], tile = x => `<button type="button" class="cz-t${d.ing.includes(x) ? ' on' : ''}" data-a="cing|${E(x)}">${cdot(ingPic(x))}<span>${E(x)}</span></button>`;
   return l.map(tile).join('') + (t && !l.some(x => cplain(x) === cplain(t)) ? tile(t.replace(/\|/g, ' ')) : '');
 };
 document.addEventListener('input', e => { if (e.target.id === 'c-ing') $('sheet').querySelector('.cz-sg').innerHTML = csug(S.sheet.d, e.target.value); });
@@ -787,7 +788,7 @@ const careForm = id => {
   const first = d.all ? null : careRep(d).first, me = picOf({ ...d, n: d.n || '' }), pd = d.mix && d.lead && !d.all ? d.days.map(x => (x - d.lead + 7) % 7) : [];
   const pill = (id, t, l, v) => `<label class="cz-pk"><span>${l.find(x => x[0] === v)[1]}</span>${I('next')}<select id="${id}" aria-label="${t}">${l.map(x => `<option value="${x[0]}"${x[0] === v ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label>`;
   const back = (t, f) => `<div class="hline"><button type="button" class="ib flat" data-a="cview|" aria-label="رجوع">${I('next', 'flip')}</button><h2 class="grow" id="sheetTitle">${t}</h2></div>`;
-  if (d.vw === 'find') return `<div class="sh cf cz-find">${back('المكونات')}<label class="cz-q">${I('find')}<input id="c-ing" data-free maxlength="40" placeholder="اكتبي مكوّن أو عشبة" aria-label="بحث عن مكوّن" enterkeyhint="search" autocomplete="off"></label><div class="cz-tb">${Object.entries(HERBS).map(([k, h]) => `<button type="button" data-a="ctab|${k}" aria-pressed="${d.tab === k}">${h[0]}</button>`).join('')}</div><div class="cz-g cz-sg">${csug(d, '')}</div></div>`;
+  if (d.vw === 'find') return `<div class="sh cf cz-find">${back('المكونات')}<label class="cz-q">${I('find')}<input id="c-ing" data-free maxlength="40" placeholder="اكتبي مكوّن أو عشبة" aria-label="بحث عن مكوّن" enterkeyhint="search" autocomplete="off"></label><div class="cz-g cz-sg">${csug(d, '')}</div></div>`;
   if (d.vw === 'how') return `<div class="sh cf">${back('الطريقة')}<textarea id="c-how" data-free rows="4" placeholder="كل سطر خطوة" aria-label="الطريقة">${E(d.how)}</textarea><button type="button" class="btn main" data-a="cview|">تم</button></div>`;
   const sel = d.sel && d.ing.includes(d.sel) ? d.sel : null, am = sel && (d.amt[sel] || { q: 0, u: unitOf(sel) }), hs = csteps(d.how).length;
   return `<form class="sh cf" data-f="care">${top(nu ? 'إضافة على ' + CK[d.ck] : 'تعديل')}
@@ -828,8 +829,7 @@ Object.assign(act, {
   cpick(i) { fresh(careDraft('new', SHELF[i])); },
   cown(m) { fresh(careDraft('new', { ck: S.cshelf || S.cpart || 'hair', days: [], ...(m ? { ing: [] } : {}) })); $('c-n').focus({ preventScroll: true }); },
   cback0() { fresh(null); },
-  cview(v) { cedit(d => { d.vw = v || null; d.tab = ''; }); $('sheet').scrollTop = 0; if (v === 'find') $('c-ing').focus({ preventScroll: true }); },
-  ctab(k) { $('c-ing').value = ''; cedit(d => { d.tab = d.tab === k ? '' : k; }); },
+  cview(v) { cedit(d => { d.vw = v || null; }); $('sheet').scrollTop = 0; if (v === 'find') $('c-ing').focus({ preventScroll: true }); },
   csel(t) { cedit(d => { d.sel = d.sel === t ? null : t; }); },
   cdel() { cedit(d => { d.ing = d.ing.filter(x => x !== d.sel); d.amt[d.sel] = null; d.sel = null; }); },
   cq(x) { cedit(d => { const a = d.amt[d.sel] || { q: 0, u: unitOf(d.sel) }, st = ['مل', 'قرام'].includes(a.u) ? 10 : a.q < 1 || (a.q === 1 && x < 0) ? .5 : 1; d.amt[d.sel] = { ...a, q: Math.max(0, Math.round((a.q + x * st) * 100) / 100) }; }); },
