@@ -327,7 +327,7 @@ const dueAll = k => {
   active(k).forEach(x => {
     if (x.pray && noPray(k)) return;
     const o = x.pray ? (x.id === cp ? 0 : null) : x.id === 'adhkar_am' ? (h >= at[0] && h < rise ? 1 : null) : x.id === 'adhkar_pm' ? (am ? null : 1) : 6;
-    out.push({ id: x.id, c: col(x), n: E(x.n), on: !!(d.h || {})[x.id], a: 'hab|' + x.id, o, icon: { walk: 'walk', health: 'health', care: 'care', work: 'work', deen: 'deen', life: 'today' }[x.id === 'walk' ? 'walk' : x.sec], pray: x.pray });
+    out.push({ id: x.id, c: col(x), n: E(x.n), on: !!(d.h || {})[x.id], a: 'hab|' + x.id, o, icon: { walk: 'walk', health: 'health', care: 'care', work: 'work', deen: 'deen', life: 'today' }[x.id === 'walk' ? 'walk' : x.sec], pray: x.pray, keep: x.sec === 'life' });
   });
   tasksOf(d).filter(t => (t.t || '').trim()).forEach(t => out.push({ id: 't' + t.i, c: 'moon', n: E(t.t), on: !!t.d, a: 'task|' + t.i, o: 3, icon: 'check', task: 1 }));
   goalSteps(k).forEach(s => out.push({ id: s.id, c: (AREAS[s.g.area] || AREAS.life)[1], n: E(s.t), sub: E(s.g.t), on: !!s.d, a: `step|${s.g.id}|${s.id}`, o: 4, icon: 'goals' }));
@@ -352,10 +352,11 @@ const dueTile = x => `<button class="hab" data-k="${x.id}" style="--c:var(--${x.
 const prayRow = l => l.length ? `<div class="pray">${l.map(dueTile).join('')}</div>` : '';
 const dueNow = k => {
   const all = dueAll(k), now = k === today(), top3 = now ? all.filter(x => !x.on && x.o != null).sort((a, b) => a.o - b.o).slice(0, 3) : [];
-  const rest = all.filter(x => !x.on && !top3.includes(x) && !x.task), dn = all.filter(x => x.on && x.a && !x.task), open = !now || S.rest;
+  /* المخلَّص يختفي من القائمة. تبقى الصلوات في صفها، والخطوات اليومية اللي ما لها قسم ثاني تنلغى منه */
+  const rest = all.filter(x => !top3.includes(x) && !x.task && (!x.on || x.keep || x.pray)), pr = rest.filter(x => x.pray), open = !now || S.rest;
   return `<div id="due">${now ? top3.length ? top3.map(x => dueRow(x, 1)).join('') : '<p class="empty" style="text-align:center;padding:12px 0">ما عليك شي الحين.</p>' : ''}</div>
   ${now ? `<button class="btn link dn" data-a="showRest" aria-expanded="${!!S.rest}">كل مهام اليوم<span class="${S.rest ? 'up' : ''}">${I('next')}</span></button>` : ''}
-  ${open ? `<div class="stack two" id="rest">${rest.length ? `<section class="card">${prayRow(rest.filter(x => x.pray))}${rest.filter(x => !x.pray).map(x => dueRow(x)).join('')}</section>` : ''}{{TASKS}}${dn.length ? `<section class="card" id="dl"><div class="top"><h2>خلصتيها</h2></div>${prayRow(dn.filter(x => x.pray))}<div class="habs">${dn.filter(x => !x.pray).map(dueTile).join('')}</div></section>` : ''}</div>` : ''}`;
+  ${open ? `<div class="stack two" id="rest">${rest.some(x => !x.pray || !x.on) ? `<section class="card">${pr.some(x => !x.on) ? prayRow(pr) : ''}${rest.filter(x => !x.pray).map(x => dueRow(x)).join('')}</section>` : ''}{{TASKS}}</div>` : ''}`;
 };
 const daysText = h => !h.days || !h.days.length ? 'كل يوم' : h.days.map(x => WD[x]).join('، ');
 const goalMore = (g, c) => `${goalHabits(g).map(h => `<button class="tx" data-k="${h.id}" data-a="sheet|habit|${h.id}"><span>${E(h.n)}</span><span class="mut sm" style="margin-inline-start:auto">${daysText(h)}</span></button>`).join('')}<button class="btn link" data-a="sheet|habit|new|${{ work: 'work', deen: 'deen' }[g.area] || 'life'}|${g.id}">${I('plus')}خطوة تتكرر</button>`;
@@ -478,7 +479,7 @@ Life.hook.view = v => act.lv(v);
 let lastSlot = slot(); setInterval(() => { if (slot() !== lastSlot) { lastSlot = slot(); S.slot = null; render(); } }, 30000);
 Object.assign(act, {
   tk(f, ...a) {
-    const back = { cup: 'uncup', uncup: 'cup' }[f] || f, k = cd(), was = document.querySelector(`#dl [data-a="${['tk', f, ...a].join('|')}"]`);
+    const back = { cup: 'uncup', uncup: 'cup' }[f] || f, k = cd(), was = document.querySelector(`#rest [aria-pressed=true][data-a="${['tk', f, ...a].join('|')}"]`);
     act[f](...a);
     if (was || f === 'uncup') return toast('رجعت للقائمة');
     toast('حلو، اللي بعده', () => { const at = S.day; S.day = k === today() ? null : k; act[back](...a); S.day = at; render(); });
