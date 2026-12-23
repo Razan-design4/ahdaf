@@ -180,13 +180,13 @@ const page = {
   today() {
     const k = cd(), d = day(k), all = active(k), f = score(k), st = set(), pt = points().left;
     
-    const plan = (day(add(k, -1)).plan || '').split('\n').map(s => s.trim()).filter(Boolean), ts = tasksOf(d);
-    const fresh = plan.filter(p => !ts.some(t => (t.t || '').trim() === p));
+    const ts = tasksOf(d);
+    const fresh = k === today() ? planFresh() : [], shown = ts.filter(t => (t.t || '').trim() || document.activeElement?.id === 't' + t.i);
     return `<header class="head hday"><div><button class="year" data-a="sheet|year">${st.year ? E(st.year) : 'بلانر ٢٠٢٧'}</button><h1>${dayName()}</h1><p class="mut">${fmt(k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}<br>${hijri(k)}</p></div>${sleepBtn()}${mindBtn()}<button class="pts" data-a="go|rewards" aria-label="نقاطي ${n(pt)}">${I('rewards')}<span class="num">${n(pt)}</span></button><button class="ib" data-a="sheet|settings" aria-label="الإعدادات">${I('gear')}</button></header>
     <section class="hero" aria-label="إنجاز اليوم">${moon(f, 84)}<div><p class="big num">${pct(f * 100)}</p><p class="mut sm">${f >= .995 ? 'اكتمل قمرك اليوم' : f > 0 ? 'قمرك يكتمل مع كل شي تعلّمينه' : 'علّمي أول شي ويبدأ قمرك ينوّر'}</p></div>${backToday()}</section>
-${dueNow(k).replace('{{TASKS}}', () => `<section class="card"><div class="top"><h2>أهم ٣ مهام</h2></div>
+${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section class="card"><div class="top"><h2>مهامي</h2></div>
       ${fresh.length ? `<div class="chips" style="margin-bottom:8px">${fresh.map((p, i) => `<button class="chip" data-a="planIn|${i}">${I('plus')}${E(p)}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">من خطتك أمس، اضغطي اللي تبين تنقلينه.</p>` : ''}
-      ${ts.map(t => `<div class="task${t.d ? ' done' : ''}"><button class="box" data-a="task|${t.i}" aria-pressed="${!!t.d}" aria-label="تم: المهمة ${n(t.i + 1)}"><span>${I('check')}</span></button><input id="t${t.i}" data-t="${t.i}" value="${E(t.t)}" placeholder="المهمة ${n(t.i + 1)}" aria-label="المهمة ${n(t.i + 1)}" enterkeyhint="done"></div>`).join('')}</section>`)}`;
+      ${shown.map(t => `<div class="task${t.d ? ' done' : ''}"><button class="box" data-a="task|${t.i}" aria-pressed="${!!t.d}" aria-label="تم: المهمة ${n(t.i + 1)}"><span>${I('check')}</span></button><input id="t${t.i}" data-t="${t.i}" value="${E(t.t)}" placeholder="المهمة ${n(t.i + 1)}" aria-label="المهمة ${n(t.i + 1)}" enterkeyhint="done"></div>`).join('')}</section>` : '')}`;
   },
   deen() {
     const d = day(cd()), cyc = cycleAt(cd()), hs = active(cd()).filter(h => h.sec === 'deen'), dn = hs.filter(h => (d.h || {})[h.id] && !(h.pray && noPray(cd()))).length;
@@ -367,6 +367,8 @@ const loose = () => { const hs = habits().filter(h => h.sec === 'life' && !h.off
 ICON.bulb = '<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.6.500.9 1.100.9 1.800v1.500h5.600V16c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3.500z"/>';
 const minds = () => Object.entries(Store.get('mind').items || {}).filter(([, x]) => x).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.o - a.o);
 const mindBtn = () => `<button class="ib" data-a="sheet|mind" aria-label="في بالي">${I('bulb')}</button>`;
+/* خطة أمس اللي ما نقلتيها لليوم */
+const planFresh = () => { const k = today(), have = [...tasksOf(day(k)).map(t => (t.t || '').trim()), ...minds().filter(x => x.on === k || x.d === k).map(x => x.t)]; return (day(add(k, -1)).plan || '').split('\n').map(s => s.trim()).filter(p => p && !have.includes(p)); };
 
 /* ---------- النوافذ ---------- */
 const top = t => `<div class="hline"><h2 class="grow" id="sheetTitle">${t}</h2><button type="button" class="ib flat" data-a="close" aria-label="إغلاق">${I('x')}</button></div>`;
@@ -423,7 +425,7 @@ const act = {
   sleep(x) { const k = cd(), v = Math.max(0, Math.min(24, (day(k).sleep ?? (x > 0 ? 6.5 : 7.5)) + +x)); dset(k, { sleep: v }); },
   noPray() { const k = cd(); dset(k, { noPray: !day(k).noPray }); },
   task(i) { const k = cd(), t = tasksOf(day(k))[i]; if (!(t.t || '').trim()) { $('t' + i).focus(); return; } withParty(k, () => dset(k, { t: { [i]: { d: !t.d } } })); },
-  planIn(i) { const k = cd(), ts = tasksOf(day(k)), p = (day(add(k, -1)).plan || '').split('\n').map(s => s.trim()).filter(Boolean).filter(p => !ts.some(t => (t.t || '').trim() === p))[i], f = freeTask(k); if (!f) return toast('مهامك الثلاث مليانة، فضّي وحدة أول'); dset(k, { t: { [f.i]: { t: p, d: false } } }); },
+  planIn(i) { mindSet(uid('i'), { t: planFresh()[i], o: Date.now(), on: today() }); },
   wd(i) { const x = S.sheet.d.days, k = x.indexOf(+i); k < 0 ? x.push(+i) : x.splice(k, 1); redrawSheet(); },
   cycDel() { const id = S.sheet.a[1], c = Store.get('cycle').items[id]; Store.edit('cycle', { items: { [id]: null } }); closeSheet(); toast('انحذفت', () => { Store.edit('cycle', { items: { [id]: c } }); render(); }); },
   mood(i) { const k = cd(); dset(k, { mood: day(k).mood === +i ? null : +i }); },
