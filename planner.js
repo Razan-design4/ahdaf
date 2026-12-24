@@ -93,7 +93,7 @@ const score = (k, all) => {
   return total ? done / total : 0;
 };
 const dayPoints = d => {
-  let p = Object.values(d.h || {}).filter(Boolean).length * P.habit;
+  let p = (Object.values(d.h || {}).filter(Boolean).length + zSaid(d)) * P.habit;
   if (waterF(d) >= 1) p += P.water;
   return p + Object.values(d.t || {}).filter(t => t && t.d && (t.t || '').trim()).length * P.task;
 };
@@ -197,7 +197,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
   deen() {
     const d = day(cd()), cyc = cycleAt(cd()), hs = active(cd()).filter(h => h.sec === 'deen'), dn = hs.filter(h => (d.h || {})[h.id] && !(h.pray && noPray(cd()))).length;
     return head('ديني', dayName(), backToday()) + segLife() + strip() + `<div class="stack two"><section class="card"><div class="top"><h2>الصلوات</h2>${d.noPray && !cyc ? '<button class="btn link" data-a="noPray">رجّعيها</button>' : `<button class="btn link" data-a="sheet|cycle|${cyc ? cyc.id : 'new'}">${cyc ? 'التقويم' : 'الدورة'}</button>`}</div>${cyc ? `<p>${n(cycDay(cyc, cd()))} من أيام الدورة. الصلوات ما تنحسب.</p>${cyc.n || cd() !== today() || cycDay(cyc, today()) < 2 ? '' : `<button class="btn link" data-a="cycEnd|${cyc.id}">خلصت</button>`}` : d.noPray ? '<p>الصلوات ما تنحسب هاليوم.</p>' : prayers(d)}</section>
-    <section class="card"><div class="top"><h2>الأذكار والورد</h2><span class="mut num">${n(dn)} من ${n(hs.filter(h => !(h.pray && noPray(cd()))).length)}</span></div><div class="habs">${hs.filter(h => !h.pray).map(h => habBtn(h, d, 1)).join('')}</div><button class="btn link" data-a="sheet|habit|new|deen">${I('plus')}أضيفي خطوة</button></section>${cd() === today() ? lessonCard() : ''}</div>`;
+    <section class="card"><div class="top"><h2>الأذكار والورد</h2><span class="mut num">${n(dn)} من ${n(hs.filter(h => !(h.pray && noPray(cd()))).length)}</span></div><div class="habs">${hs.filter(h => !h.pray).map(h => habBtn(h, d, 1)).join('')}</div><button class="btn link" data-a="sheet|habit|new|deen">${I('plus')}أضيفي خطوة</button></section>${zCard()}${cd() === today() ? lessonCard() : ''}</div>`;
   },
   health() {
     const d = day(cd()), hs = active(cd()).filter(h => h.sec === 'health'), w = hs.find(h => h.id === 'walk');
@@ -264,7 +264,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
     <div class="stack two"><section class="card span">${cal}</section>
     <div class="tiles span"${secOn('health') ? '' : ' style="grid-template-columns:repeat(3,minmax(0,1fr))"'}><div class="tile"><span>متوسط الإنجاز</span><b class="num">${pct(avg(k => score(k, all)) * 100)}</b></div><div class="tile"><span>مهام خلصتيها</span><b class="num">${n(tk)}</b></div>${secOn('health') ? `<div class="tile"><span>متوسط النوم</span><b class="num">${sl.length ? n(avg(k => day(k).sleep, sl)) + ' ساعة' : '—'}</b></div>` : ''}<div class="tile"><span>النقاط</span><b class="num">${n(past.reduce((a, k) => a + dayPoints(day(k)), 0))}</b></div></div>
     <section class="card"><div class="top"><h2>خطواتي اليومية</h2></div>${table}</section>
-    <section class="card"><div class="top"><h2>${secOn('money') ? 'مزاجي وفلوسي' : 'مزاجي'}</h2></div><p>${moods.length ? moods.map(m => m[0] + ' ' + n(m[1])).join('، ') : '<span class="mut">ما سجلتي مزاجك هالفترة.</span>'}</p>${secOn('money') ? `<p class="note">صرفتي ${money(sum(allTx, 'out'))} وادخرتي ${money(sum(allTx, 'save'))}.</p>` : ''}</section>${lifeReview(ks)}</div>`;
+    <section class="card"><div class="top"><h2>${secOn('money') ? 'مزاجي وفلوسي' : 'مزاجي'}</h2></div><p>${moods.length ? moods.map(m => m[0] + ' ' + n(m[1])).join('، ') : '<span class="mut">ما سجلتي مزاجك هالفترة.</span>'}</p>${secOn('money') ? `<p class="note">صرفتي ${money(sum(allTx, 'out'))} وادخرتي ${money(sum(allTx, 'save'))}.</p>` : ''}</section>${secOn('deen') ? zReview(ks) : ''}${lifeReview(ks)}</div>`;
   },
 };
 
@@ -338,6 +338,7 @@ const dueAll = k => {
   });
   tasksOf(d).filter(t => (t.t || '').trim()).forEach(t => out.push({ id: 't' + t.i, c: 'moon', n: E(t.t), on: !!t.d, a: 'task|' + t.i, o: 3, icon: 'check', task: 1 }));
   if (now) minds().filter(x => x.on === k && !x.d).forEach(x => out.push({ id: x.id, c: 'moon', n: E(x.t), on: false, a: 'mind|' + x.id, o: 1.5, icon: 'bulb' }));
+  if (secOn('deen')) zikrs().forEach(z => { const g = zGot(z.id, k); out.push({ id: z.id, c: 'deen', n: E(z.n), sub: g ? n(g) : ZW[z.w], on: zOn(z.id, k), a: 'ztick|' + z.id, o: z.w === zNow() ? (z.w === 'a' ? 5.5 : 1.2) : null, icon: 'beads', open: 'sheet|zikr|' + z.id }); });
   goalSteps(k).forEach(s => out.push({ id: s.id, c: (AREAS[s.g.area] || AREAS.life)[1], n: E(s.t), sub: E(s.g.t), on: !!s.d, a: `step|${s.g.id}|${s.id}`, o: 4, icon: 'goals' }));
   if (now) {
     const sl = slot(), m = Life.lesson(sl), cl = Life.clean(), c = cstep(), f = cl.extra.filter(x => x.on).length;
@@ -893,6 +894,179 @@ page.care = () => {
   ${l.length ? `<section class="card cz-l">${l.map(h => crow(h, k)).join('')}</section>` : `<p class="cz-no mut">${any ? 'اليوم راحة، استمتعي' : 'اختاري وحدة وضيفي أول شي تحبينه'}</p>`}`;
 };
 
+/* ---------- أذكاري: كل ذكر بوقته، بدون رقم مطلوب ----------
+   zikr {items:{id:{n الاسم, w وقته (r قبل الشروق، a طول اليوم، g قبل الغروب، n آخر الليل), o}}, ch:{رقم القناة: id}} قنوات خاتم التسبيح
+   وداخل يوم d-*: zk:{id:عدد} و zd:{id:true} قلته بدون عدد. أي عدد يكفي عشان ينحسب اليوم */
+ICON.ring = '<circle cx="12" cy="14" r="6.500"/><rect x="8" y="3" width="8" height="6" rx="2"/><path d="M10.500 6h3"/>';
+ICON.up = '<path d="M4 16.500l5.500-5.500 3.500 3.500L20 7.500M14.500 7.500H20V13"/>';
+ICON.beads = '<circle cx="12" cy="3.800" r="1.600"/><circle cx="17" cy="5.800" r="1.600"/><circle cx="19" cy="10.500" r="1.600"/><circle cx="17" cy="15" r="1.600"/><circle cx="12" cy="17" r="1.600"/><circle cx="7" cy="15" r="1.600"/><circle cx="5" cy="10.500" r="1.600"/><circle cx="7" cy="5.800" r="1.600"/><path d="M12 18.600V22"/>';
+const ZW = { n: 'آخر الليل', r: 'قبل الشروق', a: 'طول اليوم', g: 'قبل الغروب' };
+/* الجاهز: [الاسم، أوقاته] */
+const ZREADY = [['الباقيات الصالحات', ['r', 'g']], ['دعاء ذي النون', ['r', 'g']], ['تاج الذكر', ['a']], ['الصلاة على النبي ﷺ', ['a']], ['الصلاة الإبراهيمية', ['a']], ['الحوقلة', ['a']], ['الاستغفار', ['n']]];
+/* أول مرة: القائمة جاهزة بترتيب قنوات الخاتم. تنكتب مرة وحدة بس، وبعدها كلها للتعديل */
+const zSeed = () => {
+  if (Store.has('zikr')) return;
+  const l = [['الاستغفار', 'n'], ['تاج الذكر', 'a'], ['الباقيات الصالحات', 'r'], ['الصلاة على النبي ﷺ', 'a'], ['الصلاة الإبراهيمية', 'a'], ['الحوقلة', 'a'], ['دعاء ذي النون', 'r'], ['الباقيات الصالحات', 'g'], ['دعاء ذي النون', 'g']];
+  Store.edit('zikr', { items: Object.fromEntries(l.map(([n, w], i) => ['z-' + (i + 1), { n, w, o: i + 1 }])), ch: Object.fromEntries(l.slice(0, 7).map((_, i) => [i + 1, 'z-' + (i + 1)])) });
+};
+/* الثلث الأخير بين المغرب والفجر */
+const zNow = () => { const h = nowH(), at = prayAt(), rise = 2 * at[1] - at[3], last = at[0] - (at[0] + 24 - at[3]) / 3; return h >= last && h < at[0] ? 'n' : h >= at[0] && h < rise ? 'r' : h >= at[2] && h < at[3] ? 'g' : 'a'; };
+const zikrs = () => Object.entries(Store.get('zikr').items || {}).filter(([, x]) => x).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.o - b.o);
+const zGot = (id, k) => (day(k).zk || {})[id] || 0, zOn = (id, k) => zGot(id, k) > 0 || !!(day(k).zd || {})[id];
+const z7 = k => Array.from({ length: 7 }, (_, i) => add(k, i - 6));
+/* التدرج: أعلى معدل أسبوع كامل (من الأيام اللي قالته فيها، ٣ أيام وأكثر) وزيادة عُشر. يوم قليل ما ينقصه، لأنه ياخذ أعلى أسبوع */
+const zNext = (id, k) => {
+  let best = 0; for (let w = 1; w <= 16; w++) { const v = Array.from({ length: 7 }, (_, i) => zGot(id, add(weekOf(k), i - 7 * w))).filter(Boolean); if (v.length >= 3) best = Math.max(best, v.reduce((a, b) => a + b, 0) / v.length); }
+  const u = best < 100 ? 5 : best < 500 ? 10 : 50; return best ? Math.ceil(Math.max(best * 1.1, best + 1) / u - 1e-9) * u : 0;
+};
+/* خاتم التسبيح: ثمان قنوات، والرقم المكتوب هو مجموع اليوم من الخاتم */
+const ZCH = 8, zCh = () => { const c = Store.get('zikr').ch || {}, ids = zikrs().map(z => z.id); return Object.fromEntries(Object.entries(c).filter(([, id]) => ids.includes(id))); };
+/* نفس الذكر بوقتين له قناة وحدة */
+const zNum = id => { const l = zikrs(), nm = x => (l.find(z => z.id === x) || {}).n; return (Object.entries(zCh()).find(([, x]) => nm(x) === nm(id)) || [])[0]; };
+sheets.zring = () => {
+  const ch = zCh(), l = zikrs().filter((z, i, a) => a.findIndex(x => x.n === z.n) === i || Object.values(ch).includes(z.id)), k = cd();
+  return `<div class="sh zk">${top('خاتمي')}<div class="zrg">${Array.from({ length: ZCH }, (_, i) => { const c = i + 1, id = ch[c], g = id && zGot(id, k); return `<div class="zr" data-k="${c}"><i class="zc1">${n(c)}</i><select data-zc="${c}" aria-label="ذكر القناة ${n(c)}" class="${id ? '' : 'mut'}"><option value="">اختاري الذكر</option>${l.map(z => `<option value="${z.id}"${z.id === id ? ' selected' : ''}>${E(z.n)}</option>`).join('')}</select><input class="zi" id="zv-${c}" data-zv="${c}" inputmode="numeric" maxlength="6" value="${g ? n(g) : ''}" placeholder="كم؟" enterkeyhint="${c < ZCH ? 'next' : 'done'}" aria-label="عدد القناة ${n(c)}"${id ? '' : ' disabled'}></div>`; }).join('')}</div></div>`;
+};
+/* محل المسابح: تبدأ ببسطة صغيرة وخيوط وخرز بسيط، والمحل يكبر على مهله لين أفخم الخرز. كل شي يترتب لحاله.
+   كل يوم ذكر بخرزة، و٣ زيادة إذا زاد أسبوعها عن اللي قبله. الخرزات تتجمع وتفتحها بنفسها من الجمعة، وما تضيع لو تأخرت.
+   الحفظ في zikr: ‏mw {بداية الأسبوع: كم خرزة انفتحت منه} بس، والباقي كله ينحسب منه */
+ICON.gift = '<rect x="4" y="11" width="16" height="9.500" rx="1.500"/><path d="M3 7.500h18V11H3zM12 7.500v13M12 7.500C9 7.500 7 6 7.500 4.300 8.200 2.600 11 3.200 12 7.500c1-4.300 3.800-4.900 4.500-3.200C17 6 15 7.500 12 7.500z"/>';
+const zSaid = d => new Set([...Object.entries(d.zk || {}), ...Object.entries(d.zd || {})].filter(([, v]) => v).map(([id]) => id)).size;
+const ZPLUS = 3, zSun = k => add(k, -D(k).getDay()), zWeek = w => Array.from({ length: 7 }, (_, i) => add(w, i)), zTot = w => zWeek(w).reduce((a, k) => a + Object.values(day(k).zk || {}).reduce((x, y) => x + (y || 0), 0), 0);
+const zMore = w => { const x = zTot(add(w, -7)); return x > 0 && zTot(w) > x; }, zEarn = w => zWeek(w).filter(k => zSaid(day(k))).length + (zMore(w) ? ZPLUS : 0);
+const zbn = v => v === 1 ? 'خرزة وحدة' : v === 2 ? 'خرزتين' : v <= 10 ? n(v) + ' خرزات' : n(v) + ' خرزة';
+/* خامات وخيوط حقيقية من سوق السبح، من الأرخص للأغلى.
+   المستويات [المحل، كم خرزة بالمسبحة، لون الخيط، لون العقدة، اسم الخيط]، والخرز [الاسم، المستوى، فاتح، لون، غامق، بيضاوي، النقشة، سطر يعرّف فيه]. الجديد ينضاف بالأخير بس */
+const ZL = [['بسطتي الصغيرة', 33, '#e9e2d0', 0, 'خيط قطن'], ['كشكي', 33, '#c79a5b', 0, 'خيط قطن مشمّع'], ['دكاني', 50, '#4fae7c', 0, 'خيط نايلون مجدول'], ['دكاني بالسوق', 50, '#b03a55', 0, 'خيط حرير'], ['محلي المعروف', 100, '#7ec4e6', 0, 'خيط حرير تركي'], ['معرضي', 100, '#c8d2dc', '#ffffff', 'خيط حرير وكركوشة فضة'], ['دار المسابح', 1000, '#e2b64b', '#fff0bd', 'خيط حرير وكركوشة ذهب']];
+const ZT = ZL.map(l => [l[0], 0, l[2], l[3]]);
+const ZM = [
+  ['نوى الزيتون', 0, '#ecd2a4', '#c1935c', '#80582f', 1, 'grain', 'بذرة الزيتون نفسها. خامة بسيطة، بس تاخذ شغل يد طويل.'],
+  ['الصندل', 0, '#f0cda6', '#cf9a68', '#925c36', 0, 'grain', 'خشب معروف بريحته، ومن أرخص الخامات.'],
+  ['الكوك', 1, '#a8714a', '#6b3f25', '#34190d', 0, '', 'قشرة ثمرة استوائية قوية، وبنّيها يغمق كل ما استعملتيها.'],
+  ['البكلايت', 1, '#ffc77d', '#d0702c', '#7c3110', 1, '', 'أول بلاستيك صناعي، من عام ١٩٠٧، ولونه يعتق مع السنين.'],
+  ['عين النمر', 2, '#f5c56b', '#9b5f24', '#452409', 0, 'band', 'حجر له لمعة حريرية تتحرك مع الضوء.'],
+  ['الفاتوران', 2, '#f0705a', '#a31f28', '#4e0911', 1, '', 'خامة مصبوبة قديمة، تعتق لين تصير حمرا غامقة.'],
+  ['العقيق', 3, '#ffb084', '#d4552b', '#7e2410', 0, 'band', 'حجر برتقالي محمر، بارد باليد وأثقل من الخشب.'],
+  ['اللازورد', 3, '#7f9cf0', '#2746ad', '#101f5c', 0, 'gold', 'حجر أزرق غامق، ولونه ثابت ما يتغير.'],
+  ['الفيروز', 4, '#a9efe8', '#3bb5b4', '#186b78', 0, 'vein', 'حجر أزرق مخضر، ومنه مسابح تتطعم بالفضة.'],
+  ['المرجان', 4, '#ff9a84', '#dc3b34', '#841418', 1, '', 'يطلع من البحر، ولونه أحمر زاهي.'],
+  ['اللؤلؤ', 5, '#ffffff', '#e9e4ec', '#a8a2b8', 0, '', 'يطلع من البحر، أبيض وله لمعة هادية.'],
+  ['اليسر', 5, '#71747f', '#23252d', '#08090c', 1, 'silver', 'المرجان الأسود من البحر الأحمر، ويطعمونه بالفضة.'],
+  ['الكهرمان البلطيقي', 6, '#ffe9a0', '#f0a92b', '#a65a08', 1, 'glow', 'صمغ شجر تحجّر من ملايين السنين، خفيف ودافي باليد.'],
+  ['الكهرمان الألماني', 6, '#fff6cf', '#f3cf6a', '#b67d1c', 1, 'glow', 'يعدّونه أفضل أنواع الكهرمان.']];
+const zAll = () => Object.values(Store.get('zikr').mw || {}).reduce((a, v) => a + (v || 0), 0);
+/* أي مسبحة هي فيها الحين: رقمها، وكم خرزة فيها، ومستوى المحل */
+const zNow2 = (t = zAll()) => { let i = 0; while (i < ZM.length - 1 && t >= ZL[ZM[i][1]][1]) t -= ZL[ZM[i++][1]][1]; const s = ZM[i][1], n0 = ZL[s][1]; return { b: i, t: s, n: n0, c: Math.min(t, n0), done: i + (t >= n0) }; };
+const zGift = () => { const mw = Store.get('zikr').mw || {}; return [...new Set(Store.list('d-').filter(zSaid).map(d => zSun(d.id.slice(2))))].filter(w => today() >= add(w, 5)).map(w => [w, zEarn(w)]).filter(([w, v]) => v > (mw[w] || 0)); }, zNew = () => zGift().reduce((a, [w, v]) => a + v - (Store.get('zikr').mw?.[w] || 0), 0);
+const zGrad = () => `<svg class="zdef" aria-hidden="true"><defs>${ZM.map((m, i) => `<radialGradient id="zm${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${m[2]}"/><stop offset=".45" stop-color="${m[3]}"/><stop offset="1" stop-color="${m[4]}"/></radialGradient>`).join('')}<radialGradient id="zlamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="zsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a2b"/><stop offset="1" stop-color="#1d3247"/></linearGradient></defs></svg>`;
+/* الكركوشة: عقدة وخيوط بلون الخيط */
+const zTas = (x, y, t, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${ZT[t][2]}" stroke-width="1.500" stroke-linecap="round" fill="none"><path d="M0 0v5M-1 9l-4 14M-.5 9l-1.800 15M.5 9l1.800 15M1 9l4 14M0 9v15.500"/><rect x="-3" y="4" width="6" height="5" rx="2" fill="${ZT[t][3] || ZT[t][2]}" stroke="none"/></g>`;
+/* الخرزة بنقشتها الحقيقية: عروق خشب، خطوط حجر، تطعيم فضة، ولمعة كهرمان */
+const zBead = (b, r, cls = '', st = '') => {
+  const m = ZM[b], ry = r * (m[5] ? .76 : 1), q = (v => v.toFixed(1)), w = q(Math.max(.4, r * .1));
+  const fx = { grain: `<path d="M${q(-r * .7)} ${q(-ry * .3)}Q0 ${q(-ry * .75)} ${q(r * .7)} ${q(-ry * .3)}M${q(-r * .85)} ${q(ry * .15)}Q0 ${q(-ry * .15)} ${q(r * .85)} ${q(ry * .15)}M${q(-r * .6)} ${q(ry * .6)}Q0 ${q(ry * .35)} ${q(r * .6)} ${q(ry * .6)}" stroke="${m[4]}" stroke-opacity=".5"/>`, band: `<path d="M${q(-r * .35)} ${q(-ry * .85)}Q${q(-r * .05)} 0 ${q(-r * .35)} ${q(ry * .85)}M${q(r * .15)} ${q(-ry * .9)}Q${q(r * .45)} 0 ${q(r * .15)} ${q(ry * .9)}" stroke="${m[2]}" stroke-opacity=".75"/>`, vein: `<path d="M${q(-r * .6)} ${q(-ry * .5)}L${q(-r * .1)} ${q(-ry * .05)}L${q(-r * .3)} ${q(ry * .6)}M${q(-r * .1)} ${q(-ry * .05)}L${q(r * .6)} ${q(ry * .25)}" stroke="#4a3a2c" stroke-opacity=".6"/>`, gold: [[-.4, .3], [.3, -.35], [.45, .35], [-.05, .6]].map(([x, y]) => `<circle cx="${q(r * x)}" cy="${q(ry * y)}" r="${w}" fill="#e8c766"/>`).join(''), silver: [[0, 0], [-.5, 0], [.5, 0], [0, -.55], [0, .55]].map(([x, y]) => `<circle cx="${q(r * x)}" cy="${q(ry * y)}" r="${q(r * .12)}" fill="#e6ecf2"/>`).join(''), glow: `<ellipse cx="${q(r * .25)}" cy="${q(ry * .4)}" rx="${q(r * .5)}" ry="${q(ry * .3)}" fill="#fff3b8" fill-opacity=".45"/>` }[m[6]] || '';
+  return `<g class="bd ${cls}"${st}><ellipse rx="${q(r)}" ry="${q(ry)}" fill="url(#zm${b})"/><g fill="none" stroke-width="${w}">${fx}</g><ellipse cx="${q(-r * .35)}" cy="${q(-ry * .45)}" rx="${q(r * .22)}" ry="${q(ry * .13)}" fill="#fff" fill-opacity=".55"/></g>`;
+};
+/* رسم المسبحة: الخيط بلونه، والخرز اللي تجمّع بس. مسبحة الألف كل خرزة فيها بعشر */
+const zDraw = (m, W, H, N, rmax, fresh = 0) => {
+  const per = m.n / N, on = m.c >= m.n ? N : m.c ? Math.max(1, Math.floor(m.c / per)) : 0, was = fresh ? Math.floor((m.c - fresh) / per) : on, cx = W / 2, rx = W / 2 - rmax - 1, ry = H / 2 - rmax - 1, cy = H / 2, M = 720, L = [0], P0 = Array.from({ length: M + 1 }, (_, k) => { const a = Math.PI * 2 * (.5 + k / M); return [cx - Math.sin(a) * rx, cy - Math.cos(a) * ry]; });
+  for (let k = 1; k <= M; k++) L[k] = L[k - 1] + Math.hypot(P0[k][0] - P0[k - 1][0], P0[k][1] - P0[k - 1][1]);
+  const r = Math.min(rmax, L[M] / (N + 4) / 2 - .2), t1 = Math.round(N / 3), t2 = Math.round(N * 2 / 3), small = rmax < 4, sep = ZT[m.t][3] ? ZT[m.t][2] : ZM[m.b][4]; let j = 0; const spot = u => { const at = u / (N + 4) * L[M]; while (L[j] < at) j++; const [x, y] = P0[j], q = P0[j - 1]; return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.atan2(y - q[1], x - q[0]) * 57.3).toFixed()})`; };
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${ZT[m.t][2]}" stroke-width="${rmax > 4 ? 1.8 : 1.2}"/>${zTas(cx, cy + ry + rmax * 2.500, m.t, small ? .62 : 1)}${Array.from({ length: on }, (_, k) => { const f = k >= was, x = (k >= t1) + (k >= t2); let o = ''; if (k === t1 || k === t2) o = `<ellipse class="sp" transform="${spot(k + .5 + x)}" rx="${(r * .42).toFixed(1)}" ry="${(r * 1.250).toFixed(1)}" fill="${sep}" stroke="#ffffff40" stroke-width=".5"/>`; const tr = spot(k + 1.500 + x); return o + `<g transform="${tr}">${small ? `<ellipse rx="${r.toFixed(1)}" ry="${(r * (ZM[m.b][5] ? .76 : 1)).toFixed(1)}" fill="url(#zm${m.b})"/>` : zBead(m.b, r, f ? 'new' : '', f ? ` style="animation-delay:${Math.min(1200, (k - was) * 110)}ms"` : '')}</g>`; }).join('')}<rect x="${(cx - rmax * .75).toFixed(1)}" y="${(cy + ry - rmax * .6).toFixed(1)}" width="${(rmax * 1.500).toFixed(1)}" height="${(rmax * 3.300).toFixed(1)}" rx="${(rmax * .75).toFixed(1)}" fill="url(#zm${m.b})"/>`;
+};
+const zMini = m => `<svg viewBox="0 0 54 68" aria-hidden="true">${zDraw(m, 54, 50, 17, 3.5)}</svg>`;
+/* منظر المحل: يكبر مع المستوى. المسابح اللي كملت معلقة، والخرز والخيوط اللي وصلت مصفوفة */
+const zScene = m => {
+  const L = m.t, rich = L >= 5, wood = ['#7a5636', '#7a5636', '#6b4a30', '#74492f', '#5a3a2a', '#40505f', '#8a6a2c'][L], edge = ['#93693f', '#93693f', '#8a6040', '#9a6440', '#b98a4a', '#d6dee6', '#f1d79a'][L], wall = [0, 0, '#22384a', '#2a3b4c', '#2c3350', '#2a4152', '#22304a'][L], cloth = ['#8d3b45', '#b5493f', '#2f7d68', '#2f6d9c', '#6a4a9c', '#aebbc7', '#d9ae4a'][L], N = m.done, sc = N <= 7 ? .56 : N <= 10 ? .44 : .37, gap = Math.min(38, 270 / Math.max(1, N)), kinds = m.b + 1, jg = Math.min(26, 164 / kinds), jx = L ? 276 : 250, top = L ? 40 : 30;
+  const lamp = (x, y) => `<circle cx="${x}" cy="${y + 8}" r="30" fill="url(#zlamp)"/><path d="M${x} ${y - 14}v14" stroke="${edge}"/><path d="M${x - 5} ${y}h10l2 11-7 5-7-5z" fill="#ffd98a" stroke="${edge}"/>`;
+  const jar = (x, i) => `<g transform="translate(${x.toFixed(1)} 120)"><rect x="-8" y="0" width="16" height="20" rx="4" fill="#ffffff14" stroke="#ffffff40" stroke-width=".8"/><rect x="-6" y="-3.500" width="12" height="4" rx="1.500" fill="${edge}"/>${[[-4, 16], [0, 16], [4, 16], [-4, 12], [0, 12], [4, 12], [-2, 8], [2, 8]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.300" fill="url(#zm${i})"/>`).join('')}</g>`;
+  const spool = (x, i) => `<g transform="translate(${x.toFixed(1)} 126)"><path d="M-5 0H5v2H-5zM-5 12H5v2H-5z" fill="#b08a5e"/><rect x="-4" y="2" width="8" height="10" fill="${ZL[i][2]}"/><path d="M-4 5l8-1M-4 8l8-1M-4 11l8-1" stroke="#0003" stroke-width=".8"/></g>`;
+  return `<svg class="zscene" viewBox="0 0 320 176" role="img" aria-label="${ZL[L][0]}، فيه ${n(N)} مسابح جاهزة"><rect width="320" height="176" rx="16" fill="url(#zsky)"/>${[[24, 16], [70, 8], [118, 20], [200, 10], [250, 22], [300, 12], [14, 60], [306, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#ffffff90"/>`).join('')}
+  ${wall ? `<path d="M10 ${rich ? 24 : 32}h300v130H10z" fill="${wall}"/><path d="M10 154h300v8H10z" fill="${wood}"/>` : '<path d="M0 158q160-10 320 0v2a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16z" fill="#2b3a45"/>'}
+  ${L >= 3 ? [60, 160, 260].map(x => `<path d="M${x - 36} 118V72a36 30 0 0 1 72 0v46z" fill="#ffffff0a" stroke="${edge}" stroke-opacity="${rich ? .8 : .35}"/>`).join('') : ''}
+  <path d="M16 ${L ? 26 : 30}V158M304 ${L ? 26 : 30}V158" stroke="${wood}" stroke-width="${L >= 5 ? 9 : 5}"/>${rich ? `<path d="M9 34h14M9 150h14M297 34h14M297 150h14" stroke="${edge}" stroke-width="3"/>` : ''}
+  <path d="M18 ${top}q142 ${L < 2 ? 12 : 3} 284 0" fill="none" stroke="${edge}" stroke-width="1.500"/>
+  ${L ? `${Array.from({ length: 10 }, (_, i) => `<path d="M${8 + i * 30.400} 12h30.400v16a15.200 9 0 0 1-30.400 0z" fill="${i % 2 ? (rich ? '#f5f1e6' : '#e9dfcb') : cloth}"/>`).join('')}<path d="M6 9h308v5H6z" fill="${edge}"/>` : ''}
+  ${L === 6 ? `<path d="M130 9q0-12 30-9 30-3 30 9z" fill="${edge}"/>` : ''}
+  ${(L >= 5 ? [32, 288, 160] : L >= 2 ? [32, 288] : L ? [284] : []).map(x => lamp(x, x === 160 ? 94 : N > 7 ? 88 : 62)).join('')}
+  ${Array.from({ length: N }, (_, i) => { const x = 160 + ((N - 1) / 2 - i) * gap; return `<g class="${i === N - 1 ? 'last' : ''}" transform="translate(${(x - 27 * sc).toFixed(1)} ${(top + (L < 2 ? 6 : 2) - Math.abs(x - 160) * (L < 2 ? .03 : 0)).toFixed(1)}) scale(${sc})">${zDraw({ b: i, t: ZM[i][1], n: 17, c: 17 }, 54, 60, 17, 3.8)}</g>`; }).join('')}
+  ${L ? `<path d="M34 140h252v24H34z" fill="${wood}"/><path d="M28 137h264v5H28z" fill="${edge}"/>${rich ? `<path d="M44 147h232v11H44z" fill="none" stroke="${edge}" stroke-opacity=".7"/>` : ''}` : `<path d="M52 140h216l14 22H38z" fill="${cloth}"/><path d="M60 145h200l6 11H54z" fill="none" stroke="#e8c58a" stroke-width="1.200"/>`}
+  ${Array.from({ length: kinds }, (_, i) => jar(jx - i * jg, i)).join('')}${Array.from({ length: L + 1 }, (_, i) => spool((L ? 42 : 72) + i * 10.500, i)).join('')}</svg>`;
+};
+sheets.zshop = (_, fresh = 0) => {
+  const m = zNow2(), g = zNew(), t = today(), w = zSun(t), e = zEarn(w), got = Store.get('zikr').mw?.[w] || 0, nx = ZL[m.t + 1], left = ZM.filter((x, i) => x[1] === m.t && i >= m.done).length;
+  const say = g ? `وصلك ${zbn(g)}، افتحيها` : got ? 'طلبية الأسبوع الجاي توصل الجمعة' : e ? `جمعتي ${zbn(e)}${zMore(w) ? `، منها ${n(ZPLUS)} لأنك زدتي` : ''}، وتوصل الجمعة` : 'كل يوم ذكر بخرزة، وتوصلك الجمعة';
+  return `<div class="sh zk">${top(ZL[m.t][0])}${zGrad()}${zScene(m)}<p class="zlv" aria-label="المستوى ${n(m.t + 1)} من ${n(ZL.length)}">${ZL.map((_, i) => `<i class="${i <= m.t ? 'y' : ''}"></i>`).join('')}<span class="mut sm">${nx ? `باقي ${left === 1 ? 'مسبحة وحدة' : 'مسبحتين'} ويصير ${nx[0]}` : 'أفخم محل مسابح'}</span></p>
+  <div class="zb" role="img" aria-label="${ZM[m.b][0]}، ${n(m.c)} من ${n(m.n)} خرزة"><svg viewBox="0 0 300 128">${zDraw(m, 300, 94, Math.min(100, m.n), 6, +fresh)}</svg><p><span><b class="num">${n(m.c)}</b> <span class="mut sm">من ${n(m.n)}</span></span></p></div>
+  <div class="zif"><svg viewBox="-20 -20 40 40" aria-hidden="true">${zBead(m.b, 17)}</svg><p><b>${ZM[m.b][0]}</b> <span class="mut sm">${ZL[m.t][4]}</span><br><span class="mut sm">${ZM[m.b][7]}</span></p></div>
+  <div class="zwk"><div class="zth">${zWeek(w).map(x => `<span class="${zSaid(day(x)) ? 'y' : ''}${x === t ? ' now' : ''}"><em></em>${['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'][D(x).getDay()]}</span>`).join('')}</div><button class="zgift${g ? ' go' : ''}" data-a="zgift" aria-label="${g ? 'افتحي الخرزات' : 'تنفتح الجمعة'}"${g ? '' : ' disabled'}>${I('gift')}</button></div><p class="mut sm zn">${say}</p></div>`;
+};
+/* بعد تسجيل ذكر: أول ذكر باليوم يلمّع أيقونة المسبحة، وإذا صارت فيه هدية ينبهها */
+const zMark = () => [zSaid(day(cd())) > 0, zNew()], zLit = ([had, g]) => { const [now, g2] = zMark(); if (g2 && !g) party('وصلتك خرزات جديدة لمحلك!'); else if (now && !had) soon(() => burst(document.querySelector('.zmi'))); };
+/* مراجعة الفترة: مجموع كل ذكر، وسهم إذا زاد عن الفترة اللي قبلها */
+const zReview = ks => {
+  const l = zikrs(), len = ks.length, nm = [...new Set(l.map(z => z.n))], of = (x, days) => { const ids = l.filter(z => z.n === x).map(z => z.id); return [days.reduce((a, d) => a + ids.reduce((b, id) => b + zGot(id, d), 0), 0), days.filter(d => ids.some(id => zOn(id, d))).length]; };
+  const rs = nm.map(x => [x, ...of(x, ks), of(x, ks.map(d => add(d, -len)))[0]]).filter(x => x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), miss = nm.filter(x => !rs.some(q => q[0] === x)), mx = Math.max(1, ...rs.map(x => x[1]));
+  return rs.length ? `<section class="card zk"><div class="top"><h2>أذكاري</h2></div>${rs.map(([x, t, dn, w]) => `<div class="kv"><span>${E(x)}</span>${bar(t ? t / mx * 100 : 4, 'deen')}<b class="num">${t && w && t > w ? I('up') : ''}${t ? n(t) : cnt(dn, 'يوم', 'يومين', 'أيام', 'يوم')}</b></div>`).join('')}${miss.length ? `<p class="mut sm">ودك ترجعين له؟ ${E(miss[0])}</p>` : ''}</section>` : '';
+};
+/* النقاط آخر سبعة أيام: تبين وش اللي ناسيته، بدون عتب */
+const zCard = () => {
+  const k = cd(), all = zikrs(), w = S.zw || (k === today() ? zNow() : 'a'), l = all.filter(z => z.w === w);
+  return `<section class="card zk"><div class="top"><h2>أذكاري</h2>${all.length ? `<button class="ib flat zmi${zNew() ? ' go' : ''}" data-a="sheet|zshop" aria-label="${zNew() ? 'مسبحتي، فيها هدية' : 'مسبحتي'}">${I('beads')}</button><button class="ib flat zgo" data-a="sheet|zring" aria-label="خاتمي">${I('ring')}</button>` : ''}<button class="ib flat" data-a="sheet|zikrEdit|new|${w}" aria-label="إضافة ذكر">${I('plus')}</button></div>${all.length ? seg(Object.entries(ZW), w, 'zw') : ''}${l.map(z => { const ds = z7(k), on = zOn(z.id, k), g = zGot(z.id, k); return `<div class="zr" data-k="${z.id}"><button class="zx" data-a="ztick|${z.id}" aria-pressed="${on}" aria-label="قلت ${E(z.n)}"><span>${I('check')}</span></button><button class="zo" data-a="sheet|zikr|${z.id}"><span><span>${E(z.n)}${zNum(z.id) ? `<i class="zc1">${n(zNum(z.id))}</i>` : ''}</span><span class="zd" role="img" aria-label="${n(ds.filter(d => zOn(z.id, d)).length)} من آخر ٧ أيام">${ds.map(d => `<i class="${zOn(z.id, d) ? 'y' : ''}"></i>`).join('')}</span></span>${g ? `<b class="num">${n(g)}</b>` : ''}</button></div>`; }).join('') || (all.length ? '<p class="empty">ما فيه ذكر بهالوقت.</p>' : '')}</section>`;
+};
+sheets.zikr = id => {
+  const z = zikrs().find(x => x.id === id), k = cd(); if (!z) return `<div class="sh">${top('أذكاري')}</div>`;
+  const g = zGot(id, k), up = zNext(id, k), ds = z7(k), v = ds.map(d => zGot(id, d)), sum = v.reduce((a, b) => a + b, 0), was = z7(add(k, -7)).reduce((a, d) => a + zGot(id, d), 0), mx = Math.max(1, ...v);
+  return `<div class="sh zk"><div class="hline"><h2 id="sheetTitle">${E(z.n)}</h2><span class="mut sm">${ZW[z.w]}</span><button type="button" class="ib flat" data-a="sheet|zikrEdit|${id}" aria-label="تعديل">${I('edit')}</button><span class="grow"></span><button type="button" class="ib flat" data-a="close" aria-label="إغلاق">${I('x')}</button></div>
+  <div class="zc${zOn(id, k) ? ' y' : ''}"><label><span class="mut sm">${zNum(id) ? 'اليوم' : 'كم قلتي؟'}</span><input id="z-n"${zNum(id) ? ' readonly tabindex="-1"' : ''} data-z="${id}" inputmode="numeric" maxlength="6" value="${g ? n(g) : ''}" placeholder="٠" enterkeyhint="done" aria-label="عدد اليوم"></label></div>${up ? `<p class="zup${g >= up ? ' y' : ''}">${I(g >= up ? 'check' : 'up')}<span>${g >= up ? 'زدتي اليوم، ما شاء الله' : `جربي هالأسبوع ${n(up)} باليوم`}</span></p>` : ''}
+  <div class="zs"><div>${ds.map((d, i) => `<span><i class="${d === k ? 'c' : zOn(id, d) ? 'y' : ''}" style="height:${zOn(id, d) ? Math.max(6, v[i] / mx * 40) : 3}px"></i><small>${WD[D(d).getDay()].replace(/^ال/, '')}</small></span>`).join('')}</div></div>
+  <p class="zw sm">${sum ? `قلتيه ${n(sum)} بآخر ٧ أيام` : 'ابدي بأي عدد، ولو مرة'}${was && sum > was ? '، أكثر من اللي قبلها' : ''}</p></div>`;
+};
+sheets.zikrEdit = (id, w0) => {
+  const z = zikrs().find(x => x.id === id), d = S.sheet.d ||= { w: z ? [z.w] : [w0 || 'a'] }, have = zikrs().map(x => x.n), rd = z ? [] : ZREADY.filter(x => !have.includes(x[0]));
+  return `<form class="sh zk" data-f="zikr">${top(z ? 'تعديل الذكر' : 'ذكر جديد')}<label class="fld"><span>الذكر</span><input id="z-t" data-free maxlength="40" value="${z ? E(z.n) : ''}" aria-label="الذكر" enterkeyhint="done"></label>
+  ${rd.length ? `<div class="chips">${rd.map(x => `<button type="button" class="chip" data-a="zname|${x[0]}">${x[0]}</button>`).join('')}</div>` : ''}
+  <div class="fld"><span>متى؟</span><div class="chips zt">${Object.entries(ZW).map(([v, t]) => `<button type="button" class="chip" data-a="zwhen|${v}" aria-pressed="${d.w.includes(v)}">${t}</button>`).join('')}</div></div>
+  <button class="btn main full">حفظ</button>${z ? `<button type="button" class="btn link" data-a="zdel|${id}">حذف</button>` : ''}</form>`;
+};
+const zInt = v => Math.min(999999, parseInt(String(v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, ''), 10) || 0);
+const zSet = (id, v) => { const k = cd(), was = zOn(id, k), dn = zMark(); dset(k, { zk: { [id]: Math.min(999999, v) }, ...(v ? {} : { zd: { [id]: false } }) }); if (S.sheet) redrawSheet(); if (!was && v) soon(() => { const c = document.querySelector('.zc'); if (c) burst(c); }); zLit(dn); };
+Object.assign(act, {
+  /* العلامة من البطاقة: قلته وبس. شيلها ما يمسح العدد إلا مع تراجع */
+  ztick(id) {
+    const k = cd(), g = zGot(id, k);
+    if (!zOn(id, k)) { const dn = zMark(); dset(k, { zd: { [id]: true } }); return zLit(dn); }
+    dset(k, { zk: { [id]: 0 }, zd: { [id]: false } });
+    if (g) toast('انشالت العلامة والعدد', () => { dset(k, { zk: { [id]: g } }); render(); });
+  },
+  zw(v) { S.zw = v; },
+  zname(x) { const [nm, w] = ZREADY.find(r => r[0] === x), d = S.sheet.d; d.w = [...w]; $('sheet').querySelector('.err')?.remove(); redrawSheet(); $('z-t').value = nm; },
+  zwhen(v) { const d = S.sheet.d, one = S.sheet.a[1] !== 'new'; d.w = one ? [v] : d.w.includes(v) ? d.w.length > 1 ? d.w.filter(x => x !== v) : d.w : [...d.w, v]; redrawSheet(); },
+  zgift() {
+    const ws = zGift(), was = zNow2(), add2 = zNew(); if (!add2) return;
+    Store.edit('zikr', { mw: Object.fromEntries(ws) }); const m = zNow2(), up = m.t > was.t, made = m.done > was.done;
+    S.sheet.a = ['zshop', '', m.b === was.b ? add2 : m.c]; redrawSheet(); S.sheet.a = ['zshop']; $('sheet').scrollTop = 0;
+    if (up) party('كبر محلك! صار ' + ZL[m.t][0]); else if (made) party('كملتي مسبحة ' + ZM[was.b][0] + '!');
+  },
+  zdel(id) { const z = Store.get('zikr').items[id]; Store.edit('zikr', { items: { [id]: null } }); closeSheet(); toast('انحذف', () => { Store.edit('zikr', { items: { [id]: z } }); render(); }); },
+});
+forms.zikr = () => {
+  const id = S.sheet.a[1], nm = val('z-t'), { w } = S.sheet.d, old = zikrs().some(x => x.id === id);
+  if (!nm) return fail('z-t', 'اكتبي الذكر');
+  const p = { n: nm };
+  Store.edit('zikr', { items: old ? { [id]: { ...p, w: w[0] } } : Object.fromEntries(w.map((x, i) => [uid('z'), { ...p, w: x, o: Date.now() + i }])) });
+  S.zw = w[0]; closeSheet(); toast('انحفظ');
+};
+/* الأرقام من الخاتم. واللي ما له قناة ينكتب من شاشته */
+document.addEventListener('change', e => {
+  const t = e.target, v = zInt(t.value); if (t.id === 'z-n') { zSet(t.dataset.z, v); return render(); }
+  if (t.dataset.zv) { zSet(zCh()[t.dataset.zv], v); return render(); }
+  if (t.dataset.zc) { const c = t.dataset.zc, o = Object.entries(zCh()).find(([x, id]) => id === t.value && x !== c); Store.edit('zikr', { ch: { ...(o && t.value ? { [o[0]]: null } : {}), [c]: t.value || null } }); redrawSheet(); return render(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'z-n' || e.target.dataset.zv)) { e.preventDefault(); const nx = e.target.dataset.zv && [...document.querySelectorAll('[data-zv]:not(:disabled)')].find(x => +x.dataset.zv > +e.target.dataset.zv); e.target.blur(); if (nx) nx.focus(); } });
+document.addEventListener('focusin', e => { if (e.target.id === 'z-n' && !e.target.readOnly || e.target.dataset?.zv) e.target.select(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.zw = null; render(); } });
+
 /* ---------- الكتابة والصوت ---------- */
 const write = (bind, text) => { const [id, f] = bind.split('~'); Store.edit(id, { [f]: text }); };
 const Mic = (() => {
@@ -986,5 +1160,5 @@ const boot = d => {
     if (first && d) { first = false; if (d.wnew && $('wnew')) $('wnew').value = d.wnew; if (d.sheet) try { openSheet(d.sheet.a); if (d.sheet.d) { S.sheet.d = d.sheet.d; redrawSheet(); } d.sheet.vals.forEach(([i, v]) => { if ($(i)) $(i).value = v; }); } catch (e) {} }
   });
 };
-boot(); Life.start();
+boot(); zSeed(); Life.start(); render();
 }
