@@ -159,8 +159,8 @@ const strip = () => {
 };
 const dayName = () => { const k = cd(), t = today(); return k === t ? 'اليوم' : k === add(t, -1) ? 'أمس' : k === add(t, 1) ? 'بكرة' : fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }); };
 const backToday = () => cd() === today() ? '' : `<button class="btn link" data-a="day|${today()}">ارجعي لليوم</button>`;
-const habBtn = (h, d, edit) => `<div class="hrow" data-k="${h.id}"><button class="hab" style="--c:var(--${h.sec === 'life' ? 'moon' : h.sec})" data-a="hab|${h.id}" aria-pressed="${!!(d.h || {})[h.id]}"><span class="box">${I('check')}</span><span>${E(h.n)}</span></button>${edit ? `<button class="ib flat" data-a="sheet|habit|${h.id}" aria-label="تعديل ${E(h.n)}">${I('edit')}</button>` : ''}</div>`;
-const prayers = d => { const ps = active(cd()).filter(h => h.pray); return ps.length && !noPray(cd()) ? `<div class="pray">${ps.map(h => `<button class="hab" data-k="${h.id}" style="--c:var(--deen)" data-a="hab|${h.id}" aria-pressed="${!!(d.h || {})[h.id]}"><span class="box">${I('check')}</span><span>${E(h.n)}</span></button>`).join('')}</div>` : ''; };
+const habBtn = (h, d, edit) => `<div class="hrow" data-k="${h.id}"><button class="hab" style="--c:var(--${h.sec === 'life' ? 'moon' : h.sec})" data-a="hab|${h.id}" aria-pressed="${!!(d.h || {})[h.id]}"${lockA(h.id, cd(), !!(d.h || {})[h.id])}><span class="box">${lockI(h.id, cd(), !!(d.h || {})[h.id])}</span><span>${E(h.n)}</span></button>${edit ? `<button class="ib flat" data-a="sheet|habit|${h.id}" aria-label="تعديل ${E(h.n)}">${I('edit')}</button>` : ''}</div>`;
+const prayers = d => { const ps = active(cd()).filter(h => h.pray); return ps.length && !noPray(cd()) ? `<div class="pray">${ps.map(h => `<button class="hab" data-k="${h.id}" style="--c:var(--deen)" data-a="hab|${h.id}" aria-pressed="${!!(d.h || {})[h.id]}"${lockA(h.id, cd(), !!(d.h || {})[h.id])}><span class="box">${lockI(h.id, cd(), !!(d.h || {})[h.id])}</span><span>${E(h.n)}</span></button>`).join('')}</div>` : ''; };
 const bot = f => `<svg viewBox="0 0 34 84" aria-hidden="true"><path class="bb" d="M12 11h10v5c0 5 7 6 7 14v44a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V30c0-8 7-9 7-14z"/><g clip-path="url(#bt)"><rect class="bw" x="0" y="16" width="34" height="66" style="transform:translateY(${((1 - f) * 66).toFixed(1)}px)"/></g><path class="bl" d="M12 11h10v5c0 5 7 6 7 14v44a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V30c0-8 7-9 7-14zM5 38h24M5 58h24"/><rect class="bc" x="11" y="4" width="12" height="6" rx="2"/></svg>`;
 const waterCard = d => { const c = drunk(d), g = goalOf(d); return `<section class="card"><div class="top"><h2>الموية</h2><span class="mut num">${n(c)} من ${n(g)}</span></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="bt"><path d="M12 11h10v5c0 5 7 6 7 14v44a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V30c0-8 7-9 7-14z"/></clipPath></svg><div class="bots">${Array.from({ length: Math.max(g, Math.ceil(c)) }, (_, i) => `<button data-a="fill|${i < c ? i : i + 1}" aria-pressed="${i < c}" aria-label="القارورة ${n(i + 1)}">${bot(Math.max(0, Math.min(1, c - i)))}</button>`).join('')}</div><div class="hline"><p class="mut sm grow">${waterF(d) >= 1 ? `وصلتي هدفك، ${n(goalMl(d) / 1000, 2)} لتر` : `هدفك ${n(goalMl(d) / 1000, 2)} لتر، اضغطي القارورة لما تخلصينها`}</p>${waterF(d) >= 1 ? '<button class="btn link" data-a="cup">زيدي وحدة</button>' : ''}</div></section>`; };
 const GLYPH = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], ':': [0, 1, 0, 1, 0] };
@@ -326,6 +326,12 @@ const prayAt = (d = new Date()) => {
   return [noon - ha(-18.5 * R), noon, noon + ha(Math.atan(1 / (1 + Math.tan(Math.abs(lat - dec))))), mg, mg + 1.5];
 };
 const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+/* الساعة اللي ينفتح فيها الشي، أو null إذا مفتوح. برا توقيت السعودية ما نقفل لأن الأوقات محسوبة للرياض */
+ICON.lock = '<rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/>';
+const openAt = id => { const at = prayAt(), i = PR.indexOf(id), z = i < 0 && (Store.get('zikr').items || {})[id]; return i >= 0 ? at[i] : id === 'adhkar_am' ? at[0] : id === 'adhkar_pm' ? at[2] : z ? { r: at[0], g: at[2], n: at[0] - (at[0] + 24 - at[3]) / 3 }[z.w] ?? null : null; };
+const lockT = (id, k, on) => { if (on || k < today()) return null; const t = openAt(id); return t == null || (k === today() && (new Date().getTimezoneOffset() !== -180 || nowH() >= t)) ? null : t; };
+const lockA = (id, k, on) => lockT(id, k, on) ? ' data-lk aria-disabled="true"' : '', lockI = (id, k, on) => I(lockT(id, k, on) ? 'lock' : 'check');
+const lockSay = (id, k) => { const m = Math.ceil(openAt(id) * 60), h = Math.floor(m / 60); toast(k > today() ? 'هاليوم ما جا للحين' : `تنفتح الساعة ${n(h % 12 || 12)}:${pad(m % 60).replace(/\d/g, x => n(+x))} ${h < 12 ? 'ص' : 'م'}`); };
 const nowH = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 /* كل المستحق في اليوم. o ترتيبه الحين، و null يعني مو وقته */
 const dueAll = k => {
@@ -354,10 +360,10 @@ const dueAll = k => {
   return out;
 };
 const dueRow = (x, big) => {
-  const body = `<span class="ic" style="color:var(--${x.c})">${I(x.icon)}</span><span class="dt"><b>${x.n}</b>${x.sub ? `<span class="mut sm">${x.sub}</span>` : ''}</span>`, box = `<span class="lb"><span>${I('check')}</span></span>`;
-  return `<div class="due${big ? ' big' : ''}" data-k="${x.id}" style="--c:var(--${x.c})">${x.go || x.open ? `<button class="dgo" data-a="${x.open || 'go|' + x.go}">${body}</button>${x.a ? `<button class="dbx" data-a="tk|${x.a}" aria-pressed="${x.on}" aria-label="${x.n}">${box}</button>` : ''}` : `<button class="dgo" data-a="tk|${x.a}" aria-pressed="${x.on}">${body}${box}</button>`}</div>`;
+  const body = `<span class="ic" style="color:var(--${x.c})">${I(x.icon)}</span><span class="dt"><b>${x.n}</b>${x.sub ? `<span class="mut sm">${x.sub}</span>` : ''}</span>`, box = `<span class="lb"><span>${lockI(x.id, today(), x.on)}</span></span>`, lk = lockA(x.id, today(), x.on);
+  return `<div class="due${big ? ' big' : ''}" data-k="${x.id}" style="--c:var(--${x.c})">${x.go || x.open ? `<button class="dgo" data-a="${x.open || 'go|' + x.go}">${body}</button>${x.a ? `<button class="dbx" data-a="tk|${x.a}" aria-pressed="${x.on}"${lk} aria-label="${x.n}">${box}</button>` : ''}` : `<button class="dgo" data-a="tk|${x.a}" aria-pressed="${x.on}"${lk}>${body}${box}</button>`}</div>`;
 };
-const dueTile = x => `<button class="hab" data-k="${x.id}" style="--c:var(--${x.c})" data-a="tk|${x.a}" aria-pressed="${x.on}"><span class="box">${I('check')}</span><span>${x.id === 'water' ? 'موية' : x.n}</span></button>`;
+const dueTile = x => `<button class="hab" data-k="${x.id}" style="--c:var(--${x.c})" data-a="tk|${x.a}" aria-pressed="${x.on}"${lockA(x.id, today(), x.on)}><span class="box">${lockI(x.id, today(), x.on)}</span><span>${x.id === 'water' ? 'موية' : x.n}</span></button>`;
 const prayRow = l => l.length ? `<div class="pray">${l.map(dueTile).join('')}</div>` : '';
 const dueNow = k => {
   const all = dueAll(k), now = k === today(), top3 = now ? all.filter(x => !x.on && x.o != null).sort((a, b) => a.o - b.o).slice(0, 3) : [];
@@ -453,7 +459,7 @@ const act = {
   month(x) { S.month = addM(cm(), +x); },
   rv(v) { S.rv = v; },
   rmove(x) { const b = S.rk || today(); S.rk = S.rv === 'week' ? add(weekOf(b), x * 7) : addM(b.slice(0, 7), +x) + '-01'; },
-  hab(id) { const k = cd(), on = !(day(k).h || {})[id]; withParty(k, () => dset(k, { h: { [id]: on } })); if (on && id === 'walk') party('كفو، مشيتي اليوم!'); },
+  hab(id) { const k = cd(), on = !(day(k).h || {})[id]; if (lockT(id, k, !on)) return lockSay(id, k); withParty(k, () => dset(k, { h: { [id]: on } })); if (on && id === 'walk') party('كفو، مشيتي اليوم!'); },
   cup() { const k = cd(), a = drunk(day(k)); act.fill(Math.floor(a) + 1); },
   uncup() { const k = cd(); act.fill(Math.max(0, Math.ceil(drunk(day(k))) - 1)); },
   fill(c) { const k = cd(), was = waterF(day(k)); if (+c > 30) return; withParty(k, () => dset(k, { ml: +c * bottle(), wg: goalMl(day(k)) })); if (was < 1 && waterF(day(k)) >= 1 && !$('party').innerHTML) party('كملتي مويتك!'); },
@@ -522,6 +528,7 @@ let lastSlot = slot(); setInterval(() => { if (slot() !== lastSlot) { lastSlot =
 Object.assign(act, {
   tk(f, ...a) {
     const back = { cup: 'uncup', uncup: 'cup' }[f] || f, k = cd(), was = document.querySelector(`#rest [aria-pressed=true][data-a="${['tk', f, ...a].join('|')}"]`);
+    const id = a[0], on = f === 'hab' ? !!(day(k).h || {})[id] : f === 'ztick' && zOn(id, k); if ((f === 'hab' || f === 'ztick') && lockT(id, k, on)) return lockSay(id, k);
     act[f](...a);
     if (was || f === 'uncup') return toast('رجعت للقائمة');
     toast('حلو، اللي بعده', () => { const at = S.day; S.day = k === today() ? null : k; act[back](...a); S.day = at; render(); });
@@ -533,7 +540,7 @@ act.sdOff = () => { const [, g, s] = S.sheet.a; Store.edit(g, { steps: { [s]: { 
 forms.sday = () => { const [, g, s] = S.sheet.a, v = $('f-sd').value; if (!v) return fail('f-sd', 'اختاري يوم'); Store.edit(g, { steps: { [s]: { on: v } } }); closeSheet(); toast('بتطلع لك في يومها'); };
 
 /* الوقت يمشي والصفحة مفتوحة: نحدّث اللي عليك الحين */
-setInterval(() => { if (S.v === 'today' && !S.sheet && !document.activeElement?.matches('input,textarea')) render(); }, 60000);
+setInterval(() => { if ((S.v === 'today' || S.v === 'deen') && !S.sheet && !document.activeElement?.matches('input,textarea')) render(); }, 60000);
 sheets.cycle = id => {
   const c = id === 'new' ? { s: cd() } : Store.get('cycle').items[id], d = S.sheet.d ||= { s: c.s, e: cycEndDay(c), m: c.s.slice(0, 7) };
   const f = d.m + '-01', len = new Date(+d.m.slice(0, 4), +d.m.slice(5), 0).getDate(), old = Object.entries(Store.get('cycle').items || {}).filter(([i, x]) => x && i !== id).map(([, x]) => x);
@@ -1012,7 +1019,7 @@ const zReview = ks => {
 /* النقاط آخر سبعة أيام: تبين وش اللي ناسيته، بدون عتب */
 const zCard = () => {
   const k = cd(), all = zikrs(), w = S.zw || (k === today() ? zNow() : 'a'), l = all.filter(z => z.w === w);
-  return `<section class="card zk"><div class="top"><h2>أذكاري</h2>${all.length ? `<button class="ib flat zmi${zNew() ? ' go' : ''}" data-a="sheet|zshop" aria-label="${zNew() ? 'مسبحتي، فيها هدية' : 'مسبحتي'}">${I('beads')}</button><button class="ib flat zgo" data-a="sheet|zring" aria-label="خاتمي">${I('ring')}</button>` : ''}<button class="ib flat" data-a="sheet|zikrEdit|new|${w}" aria-label="إضافة ذكر">${I('plus')}</button></div>${all.length ? seg(Object.entries(ZW), w, 'zw') : ''}${l.map(z => { const ds = z7(k), on = zOn(z.id, k), g = zGot(z.id, k); return `<div class="zr" data-k="${z.id}"><button class="zx" data-a="ztick|${z.id}" aria-pressed="${on}" aria-label="قلت ${E(z.n)}"><span>${I('check')}</span></button><button class="zo" data-a="sheet|zikr|${z.id}"><span><span>${E(z.n)}${zNum(z.id) ? `<i class="zc1">${n(zNum(z.id))}</i>` : ''}</span><span class="zd" role="img" aria-label="${n(ds.filter(d => zOn(z.id, d)).length)} من آخر ٧ أيام">${ds.map(d => `<i class="${zOn(z.id, d) ? 'y' : ''}"></i>`).join('')}</span></span>${g ? `<b class="num">${n(g)}</b>` : ''}</button></div>`; }).join('') || (all.length ? '<p class="empty">ما فيه ذكر بهالوقت.</p>' : '')}</section>`;
+  return `<section class="card zk"><div class="top"><h2>أذكاري</h2>${all.length ? `<button class="ib flat zmi${zNew() ? ' go' : ''}" data-a="sheet|zshop" aria-label="${zNew() ? 'مسبحتي، فيها هدية' : 'مسبحتي'}">${I('beads')}</button><button class="ib flat zgo" data-a="sheet|zring" aria-label="خاتمي">${I('ring')}</button>` : ''}<button class="ib flat" data-a="sheet|zikrEdit|new|${w}" aria-label="إضافة ذكر">${I('plus')}</button></div>${all.length ? seg(Object.entries(ZW), w, 'zw') : ''}${l.map(z => { const ds = z7(k), on = zOn(z.id, k), g = zGot(z.id, k); return `<div class="zr" data-k="${z.id}"><button class="zx" data-a="ztick|${z.id}"${lockA(z.id, k, on)} aria-pressed="${on}" aria-label="قلت ${E(z.n)}"><span>${lockI(z.id, k, on)}</span></button><button class="zo" data-a="sheet|zikr|${z.id}"><span><span>${E(z.n)}${zNum(z.id) ? `<i class="zc1">${n(zNum(z.id))}</i>` : ''}</span><span class="zd" role="img" aria-label="${n(ds.filter(d => zOn(z.id, d)).length)} من آخر ٧ أيام">${ds.map(d => `<i class="${zOn(z.id, d) ? 'y' : ''}"></i>`).join('')}</span></span>${g ? `<b class="num">${n(g)}</b>` : ''}</button></div>`; }).join('') || (all.length ? '<p class="empty">ما فيه ذكر بهالوقت.</p>' : '')}</section>`;
 };
 sheets.zikr = id => {
   const z = zikrs().find(x => x.id === id), k = cd(); if (!z) return `<div class="sh">${top('أذكاري')}</div>`;
@@ -1034,6 +1041,7 @@ const zSet = (id, v) => { const k = cd(), was = zOn(id, k), dn = zMark(); dset(k
 Object.assign(act, {
   /* العلامة من البطاقة: قلته وبس. شيلها ما يمسح العدد إلا مع تراجع */
   ztick(id) {
+    if (lockT(id, cd(), zOn(id, cd()))) return lockSay(id, cd());
     const k = cd(), g = zGot(id, k);
     if (!zOn(id, k)) { const dn = zMark(); dset(k, { zd: { [id]: true } }); return zLit(dn); }
     dset(k, { zk: { [id]: 0 }, zd: { [id]: false } });

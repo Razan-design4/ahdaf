@@ -440,3 +440,4 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 @media (prefers-reduced-motion:reduce){.zgift.go,.zb .new{animation:none}}
 .zth .y em{background:var(--moon);box-shadow:none}
 .zb p{height:73%}.zif{display:flex;align-items:center;gap:12px}.zif svg{width:44px;height:44px;flex:none}.zif p{margin:0;line-height:1.55}.zif b{font-size:14px;font-weight:600}.zif .sm{font-size:12px}
+[data-lk]{color:var(--mut)!important}[data-lk] .box,[data-lk] .lb span,.zx[data-lk] span{border-color:var(--line)!important;color:var(--mut)!important}[data-lk] .box .i,[data-lk] .lb .i,.zx[data-lk] .i{opacity:1;stroke-width:2}
