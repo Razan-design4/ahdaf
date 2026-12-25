@@ -1078,7 +1078,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.
 
 /* ---------- سورة البقرة بالتدرج ----------
    صفحات المصحف من ملفها هي، وتنحفظ بجوالها بس (IndexedDB: pl.pages). ما تنرفع لأي مكان ولا هي داخل ملفات التطبيق.
-   الحفظ: baq {n كم صفحة قرت من البداية، pn صفحات الملف، w كم صفحة باليوم، pt {رقم الصفحة: آخر وقت لها بالثواني}، g كم صفحة من الملف تنضم بصفحة وحدة (٢ تخليها ٥)، cs ثواني الصفحة المفتوحة، y وين وقفت فيها، day المظهر، rot بالعرض}، وباليوم bq كم صفحة */
+   الحفظ: baq {n كم صفحة قرت من البداية، pn صفحات الملف، w كم صفحة باليوم، pt {رقم الصفحة: آخر وقت لها بالثواني}، g كم صفحة من الملف تنضم بصفحة وحدة (٢ تخليها ٥)، cs ثواني الصفحة المفتوحة، y وين وقفت فيها، night المظهر الليلي، rot بالعرض}، وباليوم bq كم صفحة */
 const BMAX = 40, bq = () => Store.get('baq'), bG = () => bq().g || 1, bN = () => Math.ceil((bq().pn || 10) / bG()), bAt = () => (bq().n || 0) % bN(), bDay = k => day(k).bq || 0, bW = () => Math.min(bN(), bq().w || 1);
 const bPg = v => v === 1 ? 'صفحة' : v === 2 ? 'صفحتين' : v <= 10 ? n(v) + ' صفحات' : n(v) + ' صفحة', bMs = s => (Math.floor(s / 60) + ':' + pad(Math.floor(s % 60))).replace(/\d/g, x => n(+x));
 /* تقدير السورة كاملة: آخر وقت لكل صفحة، واللي ما انقاست نحسبها بالمتوسط */
@@ -1133,8 +1133,8 @@ const rdShow = async () => {
   const el = rdEl(), b = bq(), i = bAt(); g = bG(); let bs = []; try { bs = await Promise.all(Array.from({ length: Math.min(g, (b.pn || 10) - i * g) }, (_, x) => bGet(i * g + x))); } catch (e) {}
   if (!bs.length || bs.some(x => !x)) { Store.edit('baq', { ok: false }); render(); return toast('اختاري ملف المصحف من جديد، ومكانك محفوظ'); }
   RD.url.forEach(u => URL.revokeObjectURL(u)); RD.url = bs.map(x => URL.createObjectURL(x)); RD.i = i; RD.t = b.cs || 0; RD.last = Date.now(); RD.done = false;
-  el.className = (b.day ? 'day' : '') + (b.rot ? ' rot' : '');
-  el.innerHTML = `<div class="rdw"><header><button class="ib flat" data-a="bclose" aria-label="إغلاق">${I('x')}</button><b>صفحة ${n(i + 1)} <span class="mut sm">من ${n(bN())}</span></b><span class="mut sm num" id="rdt">${bMs(RD.t)}</span><button class="ib flat" data-a="bday" aria-label="فاتح أو ليلي">${I('today')}</button><button class="ib flat" data-a="brot" aria-label="بالعرض عشان يكبر الخط">${I('turn')}</button></header><div id="rds" tabindex="0">${RD.url.map(u => `<img alt="صفحة ${n(i + 1)} من سورة البقرة" src="${u}">`).join('')}<div id="rde"><button class="btn" data-a="bdone">${I('check')}خلصت الصفحة</button></div></div></div>`;
+  el.className = (b.night ? '' : 'day') + (b.rot ? ' rot' : '');
+  el.innerHTML = `<div class="rdw"><header><button class="ib flat" data-a="bclose" aria-label="إغلاق">${I('x')}</button><b>صفحة ${n(i + 1)} <span class="mut sm">من ${n(bN())}</span></b><span class="mut sm num" id="rdt">${bMs(RD.t)}</span><button class="ib flat" data-a="bday" aria-label="أبيض أو ليلي">${I('today')}</button><button class="ib flat" data-a="brot" aria-label="بالعرض عشان يكبر الخط">${I('turn')}</button></header><div id="rds" tabindex="0">${RD.url.map(u => `<img alt="صفحة ${n(i + 1)} من سورة البقرة" src="${u}">`).join('')}<div id="rde"><button class="btn" data-a="bdone">${I('check')}خلصت الصفحة</button></div></div></div>`;
   if (!el.open) el.showModal(); const s = $('rds'), im = [...s.querySelectorAll('img')]; await Promise.all(im.map(x => x.decode().catch(() => {}))); s.scrollTop = (b.y || 0) * s.scrollHeight;
   clearInterval(RD.tm); RD.tm = setInterval(rdBump, 1000); try { RD.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
 };
@@ -1143,7 +1143,7 @@ const bRead = secs => { const i = bAt(), k = cd(), d = bDay(k) + 1; Store.edit('
 Object.assign(act, {
   bopen() { rdShow(); },
   bclose() { rdBump(); rdSave(); clearInterval(RD.tm); RD.last = 0; RD.lock?.release?.().catch(() => {}); RD.lock = null; const e = $('rd'); if (e?.open) e.close(); if (e) e.innerHTML = ''; RD.url.forEach(u => URL.revokeObjectURL(u)); RD.url = []; render(); },
-  bday() { Store.edit('baq', { day: !bq().day }); $('rd').classList.toggle('day', bq().day); },
+  bday() { Store.edit('baq', { night: !bq().night }); $('rd').classList.toggle('day', !bq().night); },
   brot() { const s = $('rds'), y = s.scrollTop / s.scrollHeight; Store.edit('baq', { rot: !bq().rot }); $('rd').classList.toggle('rot', bq().rot); s.scrollTop = y * s.scrollHeight; },
   bdone() {
     rdBump(); const t = RD.t, was = (bq().pt || {})[RD.i], r = bRead(t); RD.done = true;
