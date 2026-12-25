@@ -799,7 +799,7 @@ async function handle(b,ds){
   if(ds.delfaida){S.fawaid=S.fawaid.filter(f=>f.id!==ds.delfaida);save();fawaidSheet(null);return}
   if(ds.note){const {v}=findV(ds.note);if(!v)return;
     openSheet(`<h1 style="font-size:24px">ملاحظة</h1><p class="sub">وش كانوا يتكلمون عنه وين وقفتي؟</p><textarea id="noteTxt" style="direction:rtl;text-align:right;margin-top:12px">${esc(v.note||'')}</textarea><button class="btn block" style="margin-top:12px" data-savenote="${ds.note}">احفظي</button>`);
-    setTimeout(()=>document.getElementById('noteTxt').focus(),100);return}
+    setTimeout(()=>document.getElementById('noteTxt')?.focus(),100);return}
   if(ds.savenote){const {v}=findV(ds.savenote);v.note=document.getElementById('noteTxt').value.trim();save();closeSheet();render();toast('انحفظت');return}
   if(ds.topic){lastSheet=['topic',ds.topic];topicSheet(ds.topic);return}
   if(ds.item){lastSheet=['item',ds.item];itemSheet(ds.item);return}
@@ -808,7 +808,7 @@ async function handle(b,ds){
     [it,...same].forEach(x=>{x.topic=t;x.active=false;x.confirmed=true;if(t==='season'&&!x.month)x.month=seasonMonth(x.title)});
     save();itemSheet(id);render();toast(same.length?`تم، هي و${N(same.length)} من نفس البرنامج صارت في ${TOPICS[t].name}`:'تم، صارت في '+TOPICS[t].name);return}
   if(ds.setmonth){const [id,m]=ds.setmonth.split('|');const it=S.items.find(i=>i.id===id);it.month=+m;save();itemSheet(id);render();return}
-  if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName').focus(),100);return}
+  if(ds.newtopic){openSheet(`<h1 style="font-size:24px">موضوع جديد</h1><p class="sub">للمتعة والثقافة، مثلًا: طبخ، لغات، علم نفس</p><label class="f" for="ntName">اسم الموضوع</label><input type="text" id="ntName"><button class="btn block" style="margin-top:12px" data-savetopic="${ds.newtopic}">أضيفي</button>`);setTimeout(()=>document.getElementById('ntName')?.focus(),100);return}
   if(ds.savetopic){const name=document.getElementById('ntName').value.trim();if(!name){toast('اكتبي اسم الموضوع');return}const id='c_'+uid();S.custom=S.custom||[];S.custom.push({id,name,kw:[name]});mergeCustom();const it=S.items.find(i=>i.id===ds.savetopic);if(it){it.topic=id;it.confirmed=true;it.active=false}save();if(it)itemSheet(ds.savetopic);else closeSheet();render();toast('انضاف الموضوع');return}
   if(ds.confirm){const it=S.items.find(i=>i.id===ds.confirm);if(it){it.confirmed=true;save()}const row=b.closest('[data-row]');if(row){row.style.transition='opacity .2s';row.style.opacity='0';setTimeout(()=>row.remove(),200)}if(document.querySelector('.sheet')&&!S.items.some(i=>!i.confirmed)){closeSheet();render()}return}
   if('review' in ds){reviewEdit=false;reviewSheet();return}
@@ -835,7 +835,7 @@ async function handle(b,ds){
   if(b.id==='pasteBtn'){try{const t=await navigator.clipboard.readText();document.getElementById('links').value=t;await addMany(t)}catch(err){toast('اضغطي مطولًا في الخانة واختاري لصق، وبعدين أضيفي')}return}
   if(b.id==='addBtn'){await addMany(document.getElementById('links').value);return}
   if(b.id==='saveSet'){S.settings.inbox=document.getElementById('inbox').value.trim();S.settings.apiKey=document.getElementById('apikey').value.trim();save();toast('انحفظت');syncInbox(true);return}
-  if(b.id==='exp'){const blob=new Blob([JSON.stringify({...S,planner:Store.dump()})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ahdaf-${new Date().toISOString().slice(0,10)}.json`;a.click();return}
+  if(b.id==='exp'){const blob=new Blob([JSON.stringify({...S,planner:Store.dump()})],{type:'application/json'});const nm=`ahdaf-${new Date().toISOString().slice(0,10)}.json`;let f=null;try{f=new File([blob],nm,{type:'application/json'})}catch(x){}if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.click();return}
 }
 document.addEventListener('change',e=>{
   if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.items)throw 0;const pl=d.planner;delete d.planner;S=d;save();if(pl)Store.load(pl);render();toast('رجعت النسخة')}).catch(()=>toast('الملف مو صحيح'))}
