@@ -93,7 +93,7 @@ const score = (k, all) => {
   return total ? done / total : 0;
 };
 const dayPoints = d => {
-  let p = (Object.values(d.h || {}).filter(Boolean).length + zSaid(d)) * P.habit;
+  let p = (Object.values(d.h || {}).filter(Boolean).length + zSaid(d) + (d.bq ? 1 : 0)) * P.habit;
   if (waterF(d) >= 1) p += P.water;
   return p + Object.values(d.t || {}).filter(t => t && t.d && (t.t || '').trim()).length * P.task;
 };
@@ -197,7 +197,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
   deen() {
     const d = day(cd()), cyc = cycleAt(cd()), hs = active(cd()).filter(h => h.sec === 'deen'), dn = hs.filter(h => (d.h || {})[h.id] && !(h.pray && noPray(cd()))).length;
     return head('ديني', dayName(), backToday()) + segLife() + strip() + `<div class="stack two"><section class="card"><div class="top"><h2>الصلوات</h2>${d.noPray && !cyc ? '<button class="btn link" data-a="noPray">رجّعيها</button>' : `<button class="btn link" data-a="sheet|cycle|${cyc ? cyc.id : 'new'}">${cyc ? 'التقويم' : 'الدورة'}</button>`}</div>${cyc ? `<p>${n(cycDay(cyc, cd()))} من أيام الدورة. الصلوات ما تنحسب.</p>${cyc.n || cd() !== today() || cycDay(cyc, today()) < 2 ? '' : `<button class="btn link" data-a="cycEnd|${cyc.id}">خلصت</button>`}` : d.noPray ? '<p>الصلوات ما تنحسب هاليوم.</p>' : prayers(d)}</section>
-    <section class="card"><div class="top"><h2>الأذكار والورد</h2><span class="mut num">${n(dn)} من ${n(hs.filter(h => !(h.pray && noPray(cd()))).length)}</span></div><div class="habs">${hs.filter(h => !h.pray).map(h => habBtn(h, d, 1)).join('')}</div><button class="btn link" data-a="sheet|habit|new|deen">${I('plus')}أضيفي خطوة</button></section>${zCard()}${cd() === today() ? lessonCard() : ''}</div>`;
+    <section class="card"><div class="top"><h2>الأذكار والورد</h2><span class="mut num">${n(dn)} من ${n(hs.filter(h => !(h.pray && noPray(cd()))).length)}</span></div><div class="habs">${hs.filter(h => !h.pray).map(h => habBtn(h, d, 1)).join('')}</div><button class="btn link" data-a="sheet|habit|new|deen">${I('plus')}أضيفي خطوة</button></section>${bCard()}${zCard()}${cd() === today() ? lessonCard() : ''}</div>`;
   },
   health() {
     const d = day(cd()), hs = active(cd()).filter(h => h.sec === 'health'), w = hs.find(h => h.id === 'walk');
@@ -345,6 +345,7 @@ const dueAll = k => {
   tasksOf(d).filter(t => (t.t || '').trim()).forEach(t => out.push({ id: 't' + t.i, c: 'moon', n: E(t.t), on: !!t.d, a: 'task|' + t.i, o: 3, icon: 'check', task: 1 }));
   if (now) minds().filter(x => x.on === k && !x.d).forEach(x => out.push({ id: x.id, c: 'moon', n: E(x.t), on: false, a: 'mind|' + x.id, o: 1.5, icon: 'bulb' }));
   if (secOn('deen')) zikrs().forEach(z => { const g = zGot(z.id, k); out.push({ id: z.id, c: 'deen', n: E(z.n), sub: g ? n(g) : ZW[z.w], on: zOn(z.id, k), a: 'ztick|' + z.id, o: z.w === zNow() ? (z.w === 'a' ? 5.5 : 1.2) : null, icon: 'beads', open: 'sheet|zikr|' + z.id }); });
+  if (secOn('deen') && bq().ok) out.push({ id: 'baq', c: 'deen', n: 'سورة البقرة', sub: `صفحة ${n(bAt() + 1)}`, on: bDay(k) >= bW(), a: 'btick', o: 5.2, icon: 'deen', open: 'bopen' });
   goalSteps(k).forEach(s => out.push({ id: s.id, c: (AREAS[s.g.area] || AREAS.life)[1], n: E(s.t), sub: E(s.g.t), on: !!s.d, a: `step|${s.g.id}|${s.id}`, o: 4, icon: 'goals' }));
   if (now) {
     const sl = slot(), m = Life.lesson(sl), cl = Life.clean(), c = cstep(), f = cl.extra.filter(x => x.on).length;
@@ -1074,6 +1075,98 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'z-n' || e.target.dataset.zv)) { e.preventDefault(); const nx = e.target.dataset.zv && [...document.querySelectorAll('[data-zv]:not(:disabled)')].find(x => +x.dataset.zv > +e.target.dataset.zv); e.target.blur(); if (nx) nx.focus(); } });
 document.addEventListener('focusin', e => { if (e.target.id === 'z-n' && !e.target.readOnly || e.target.dataset?.zv) e.target.select(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.zw = null; render(); } });
+
+/* ---------- سورة البقرة بالتدرج ----------
+   صفحات المصحف من ملفها هي، وتنحفظ بجوالها بس (IndexedDB: pl.pages). ما تنرفع لأي مكان ولا هي داخل ملفات التطبيق.
+   الحفظ: baq {n كم صفحة قرت من البداية، pn صفحات الملف، w كم صفحة باليوم، pt {رقم الصفحة: آخر وقت لها بالثواني}، g كم صفحة من الملف تنضم بصفحة وحدة (٢ تخليها ٥)، cs ثواني الصفحة المفتوحة، y وين وقفت فيها، day المظهر، rot بالعرض}، وباليوم bq كم صفحة */
+const BMAX = 40, bq = () => Store.get('baq'), bG = () => bq().g || 1, bN = () => Math.ceil((bq().pn || 10) / bG()), bAt = () => (bq().n || 0) % bN(), bDay = k => day(k).bq || 0, bW = () => Math.min(bN(), bq().w || 1);
+const bPg = v => v === 1 ? 'صفحة' : v === 2 ? 'صفحتين' : v <= 10 ? n(v) + ' صفحات' : n(v) + ' صفحة', bMs = s => (Math.floor(s / 60) + ':' + pad(Math.floor(s % 60))).replace(/\d/g, x => n(+x));
+/* تقدير السورة كاملة: آخر وقت لكل صفحة، واللي ما انقاست نحسبها بالمتوسط */
+const bAll = () => { const v = Object.values(bq().pt || {}).filter(Boolean); return v.length ? Math.max(1, Math.round(v.reduce((a, b) => a + b, 0) / v.length * bN() / 60)) : 0; };
+/* تزيد صفحة إذا ثبتت على عددها ٥ أيام من آخر ٧. ما ينقص لحاله أبد */
+const bUp = () => bW() < bN() && z7(today()).filter(k => bDay(k) >= bW()).length >= 5 && !(bq().at && bq().at > add(today(), -7));
+const bDB = () => new Promise((ok, no) => { const r = indexedDB.open('pl.pages', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const bPut = async l => { const db = await bDB(); return new Promise((ok, no) => { const t = db.transaction('p', 'readwrite'), s = t.objectStore('p'); s.clear(); l.forEach((b, i) => s.put(b, i)); t.oncomplete = () => { db.close(); ok(); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
+const bGet = async i => { const db = await bDB(); return new Promise((ok, no) => { const r = db.transaction('p').objectStore('p').get(i); r.onsuccess = () => { db.close(); ok(r.result); }; r.onerror = () => { db.close(); no(r.error); }; }); };
+/* القص: نشيل البياض برا الإطار، والإطار من اليمين واليسار بس إذا لقينا بعده فراغ واضح، عشان ما ينقص ولا حرف */
+const bCrop = (x, W, H) => {
+  const d = x.getImageData(0, 0, W, H).data, dark = (a, b) => d[(b * W + a) * 4] < 128, col = (a, y0, y1) => { let c = 0; for (let y = y0; y < y1; y += 2) if (dark(a, y)) c++; return c * 2 / (y1 - y0); }, row = b => { let c = 0; for (let a = 0; a < W; a += 2) if (dark(a, b)) c++; return c * 2 / W; };
+  let l = 0, r = W - 1, t = 0, b = H - 1; while (l < W / 4 && col(l, 0, H) < .02) l++; while (r > W * .75 && col(r, 0, H) < .02) r--; while (t < H / 4 && row(t) < .02) t++; while (b > H * .75 && row(b) < .004) b--;
+  const side = (from, dir) => { const y0 = Math.round(H * .1), y1 = Math.round(H * .8); let a = from, seen = false, best = 0, run = 0; for (let i = 0; i < W * .13; i++, a += dir) { const c = col(a, y0, y1); if (c > .45) { seen = true; best = 0; run = 0; } else if (seen && c < .004) { if (++run >= 4 && !best) best = a - dir * 2; } else run = 0; } return best || from; };
+  const L = side(l, 1), R = side(r, -1); if (L > l && R < r) for (let y = b; y > H * .75; y--) if (row(y) > .5) { b = y; break; }   // سطور التفسير تحت الإطار عرضها أكبر من القص، فنوقف عند الإطار
+  return [L, Math.max(0, t - 4), R - L + 1, Math.min(H, b + 6) - Math.max(0, t - 4)];
+};
+const bLoad = async f => {
+  const say = t => { const e = document.querySelector('.bqs'); if (e) e.textContent = t; };
+  try {
+    say('أفتح الملف…'); const lib = await import(new URL('pdf.min.mjs', document.baseURI)); lib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', document.baseURI).href;
+    const pdf = await lib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise, N = pdf.numPages, l = [];
+    if (N > 60) { say(''); return toast('هذا مصحف كامل. اختاري ملف سورة البقرة بس'); }
+    for (let i = 1; i <= N; i++) {
+      say(`أجهز صفحة ${n(i)} من ${n(N)}`); const pg = await pdf.getPage(i), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 1900 / v0.width }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+      const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: v }).promise;
+      const [a, b, w, h] = bCrop(x, c.width, c.height), o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, a, b, w, h, 0, 0, w, h);
+      l.push(await new Promise((ok, no) => o.toBlob(z => z ? ok(z) : no(new Error('blob')), 'image/png'))); c.width = o.width = 0; pg.cleanup();
+    }
+    await bPut(l); const same = bq().pn === N; Store.edit('baq', { pn: N, ok: true, ...(same ? {} : { n: Math.floor((bq().n || 0) / bN()) * Math.ceil(N / bG()), pt: null, cs: 0, y: 0 }) }); pdf.destroy(); closeSheet(); render(); toast('جهز مصحفك'); return true;
+  } catch (e) { console.warn(e); say(''); toast('ما قدرت أفتح الملف. تأكدي إنه PDF وجربي مرة ثانية'); }
+};
+const bDots = () => { const at = bAt(), N = bN(); return `<span class="bqd" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < at ? 'y' : i === at ? 'n' : ''}"></i>`).join('')}</span>`; };
+const bCard = () => {
+  const k = cd(), g = bDay(k), ok = bq().ok, on = g >= bW(), all = bAll();
+  return `<section class="card bq"><div class="top"><h2>سورة البقرة</h2><button class="ib flat" data-a="sheet|baq" aria-label="تفاصيل سورة البقرة">${I('edit')}</button></div>${ok ? `<div class="bqr"><button class="zx" data-a="btick" aria-pressed="${on}" aria-label="قريت صفحة"><span>${I('check')}</span></button><button class="bqo" data-a="bopen"><span><b>صفحة ${n(bAt() + 1)}</b> <span class="mut sm">${g ? `قريتي ${bPg(g)}` : `اليوم ${bPg(bW())}`}</span></span>${bDots()}</button><button class="ib flat bqg" data-a="bopen" aria-label="افتحي المصحف">${I('deen')}</button></div>${bUp() ? `<button class="bup" data-a="bup">${I('up')}<span>ثبتي أسبوع، زيديها ${bPg(bW() + 1)} باليوم؟</span></button>` : ''}` : `<label class="bqf">${I('deen')}<span>اختاري ملف المصحف مرة وحدة</span><input type="file" accept="application/pdf,.pdf" data-bqf></label><p class="mut sm bqs"></p>`}</section>`;
+};
+sheets.baq = () => {
+  const all = bAll(), N = bN(), nn = bq().n || 0, r = Math.floor(nn / N), pt = bq().pt || {}, mx = Math.max(1, ...Object.values(pt).map(v => v || 0));
+  return `<div class="sh zk">${top('سورة البقرة')}${all ? `<div class="bqt"><p><b class="num">${n(all)}</b> <span class="mut sm">دقيقة تقريباً للسورة كاملة، وهدفك ${n(BMAX)}</span></p><div class="bqb" role="img" aria-label="وقت كل صفحة بالدقايق">${Array.from({ length: N }, (_, i) => `<span><i class="${pt[i] ? 'y' : ''}" style="height:${pt[i] ? Math.max(4, pt[i] / mx * 44) : 3}px"></i>${n(i + 1)}</span>`).join('')}</div></div>` : '<p class="mut sm">افتحي المصحف واقري، والوقت ينحسب لحاله.</p>'}
+  <div class="bqw"><span>كم صفحة باليوم</span><button class="ib flat" data-a="bw|-1" aria-label="أقل"${bW() <= 1 ? ' disabled' : ''}>${I('minus')}</button><b class="num">${n(bW())}</b><button class="ib flat" data-a="bw|1" aria-label="أكثر"${bW() >= N ? ' disabled' : ''}>${I('plus')}</button></div>
+  <div class="bqw"><span>أنا واقفة عند صفحة</span><button class="ib flat" data-a="bp|-1" aria-label="اللي قبل"${bAt() ? '' : ' disabled'}>${I('minus')}</button><b class="num">${n(bAt() + 1)}</b><button class="ib flat" data-a="bp|1" aria-label="اللي بعد"${bAt() < N - 1 ? '' : ' disabled'}>${I('plus')}</button></div>
+  ${(bq().pn || 10) > 1 ? seg([[1, bPg(bq().pn || 10)], [2, bPg(Math.ceil((bq().pn || 10) / 2)) + ' أطول']], bG(), 'bg') : ''}
+  ${r ? `<p class="mut sm">ختمتي السورة ${r === 1 ? 'مرة' : r === 2 ? 'مرتين' : r <= 10 ? n(r) + ' مرات' : n(r) + ' مرة'}، ما شاء الله</p>` : ''}<label class="bqf sm2">${I('deen')}<span>${bq().ok ? 'بدّلي ملف المصحف' : 'اختاري ملف المصحف'}</span><input type="file" accept="application/pdf,.pdf" data-bqf></label><p class="mut sm bqs"></p></div>`;
+};
+/* القارئ: شاشة كاملة، يفتح مكان ما وقفتي، والوقت يمشي وهي مفتوحة قدامك بس */
+const RD = { t: 0, last: 0, tm: 0, url: [], lock: null, i: 0 };
+const rdEl = () => $('rd') || (document.body.insertAdjacentHTML('beforeend', '<dialog id="rd" aria-label="المصحف"></dialog>'), $('rd').addEventListener('cancel', e => { e.preventDefault(); act.bclose(); }), $('rd'));
+const rdBump = () => { const w = Date.now(); if (RD.last && !document.hidden && !RD.done) RD.t += Math.min(5000, w - RD.last) / 1000; RD.last = document.hidden ? 0 : w; const e = $('rdt'); if (e) e.textContent = bMs(RD.t); };
+const rdSave = () => { const s = $('rds'); if (s && !RD.done) Store.edit('baq', { cs: Math.round(RD.t), y: +(s.scrollTop / Math.max(1, s.scrollHeight)).toFixed(4) }); };
+const rdShow = async () => {
+  const el = rdEl(), b = bq(), i = bAt(); g = bG(); let bs = []; try { bs = await Promise.all(Array.from({ length: Math.min(g, (b.pn || 10) - i * g) }, (_, x) => bGet(i * g + x))); } catch (e) {}
+  if (!bs.length || bs.some(x => !x)) { Store.edit('baq', { ok: false }); render(); return toast('اختاري ملف المصحف من جديد، ومكانك محفوظ'); }
+  RD.url.forEach(u => URL.revokeObjectURL(u)); RD.url = bs.map(x => URL.createObjectURL(x)); RD.i = i; RD.t = b.cs || 0; RD.last = Date.now(); RD.done = false;
+  el.className = (b.day ? 'day' : '') + (b.rot ? ' rot' : '');
+  el.innerHTML = `<div class="rdw"><header><button class="ib flat" data-a="bclose" aria-label="إغلاق">${I('x')}</button><b>صفحة ${n(i + 1)} <span class="mut sm">من ${n(bN())}</span></b><span class="mut sm num" id="rdt">${bMs(RD.t)}</span><button class="ib flat" data-a="bday" aria-label="فاتح أو ليلي">${I('today')}</button><button class="ib flat" data-a="brot" aria-label="بالعرض عشان يكبر الخط">${I('turn')}</button></header><div id="rds" tabindex="0">${RD.url.map(u => `<img alt="صفحة ${n(i + 1)} من سورة البقرة" src="${u}">`).join('')}<div id="rde"><button class="btn" data-a="bdone">${I('check')}خلصت الصفحة</button></div></div></div>`;
+  if (!el.open) el.showModal(); const s = $('rds'), im = [...s.querySelectorAll('img')]; await Promise.all(im.map(x => x.decode().catch(() => {}))); s.scrollTop = (b.y || 0) * s.scrollHeight;
+  clearInterval(RD.tm); RD.tm = setInterval(rdBump, 1000); try { RD.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+};
+/* سجّلي صفحة: secs وقتها إذا انقرت من القارئ */
+const bRead = secs => { const i = bAt(), k = cd(), d = bDay(k) + 1; Store.edit('baq', { n: (bq().n || 0) + 1, cs: 0, y: 0, ...(secs >= 20 ? { pt: { [i]: Math.round(secs) } } : {}) }); dset(k, { bq: d }); return { last: i === bN() - 1, hit: d === bW() }; };
+Object.assign(act, {
+  bopen() { rdShow(); },
+  bclose() { rdBump(); rdSave(); clearInterval(RD.tm); RD.last = 0; RD.lock?.release?.().catch(() => {}); RD.lock = null; const e = $('rd'); if (e?.open) e.close(); if (e) e.innerHTML = ''; RD.url.forEach(u => URL.revokeObjectURL(u)); RD.url = []; render(); },
+  bday() { Store.edit('baq', { day: !bq().day }); $('rd').classList.toggle('day', bq().day); },
+  brot() { const s = $('rds'), y = s.scrollTop / s.scrollHeight; Store.edit('baq', { rot: !bq().rot }); $('rd').classList.toggle('rot', bq().rot); s.scrollTop = y * s.scrollHeight; },
+  bdone() {
+    rdBump(); const t = RD.t, was = (bq().pt || {})[RD.i], r = bRead(t); RD.done = true;
+    $('rde').innerHTML = `<p><b>${r.last ? 'ختمتي سورة البقرة، ما شاء الله' : r.hit ? 'خلصتي ورد اليوم' : 'تقبل الله'}</b>${t >= 20 ? `<br><span class="mut sm">${bMs(t)}${was && t < was - 5 ? '، أسرع من المرة اللي قبل' : ''}</span>` : ''}</p><div class="rdb"><button class="btn" data-a="bopen">${r.last ? 'من البداية' : 'الصفحة الجاية'}</button><button class="btn ghost" data-a="bclose">يكفي اليوم</button></div>`;
+    const s = $('rds'); s.scrollTop = s.scrollHeight; if (r.last) { act.bclose(); party('ختمتي سورة البقرة، ما شاء الله!'); } else burst($('rde'));
+  },
+  btick() {
+    const k = cd(), g = bDay(k); if (g >= bW()) { Store.edit('baq', { n: Math.max(0, (bq().n || 0) - 1), cs: 0, y: 0 }); dset(k, { bq: g - 1 }); return toast('رجعت الصفحة'); }
+    const r = bRead(0); if (r.last) party('ختمتي سورة البقرة، ما شاء الله!'); else soon(() => { const e = document.querySelector('.bq .zx'); if (e) burst(e); });
+  },
+  bup() { Store.edit('baq', { w: bW() + 1, at: today() }); toast(`صارت ${bPg(bW())} باليوم`); },
+  bw(x) { Store.edit('baq', { w: Math.min(bN(), Math.max(1, bW() + +x)), at: today() }); redrawSheet(); },
+  bg(x) {
+    const a = bG(), g = +x, pn = bq().pn || 10, pt = bq().pt || {}, N0 = bN(), N = Math.ceil(pn / g), nn = bq().n || 0; if (a === g) return;
+    const np = Object.fromEntries(Array.from({ length: Math.max(N, N0) }, (_, i) => [i, i >= N ? null : g > a ? (pt[2 * i] && pt[2 * i + 1] ? pt[2 * i] + pt[2 * i + 1] : null) : pt[i >> 1] ? Math.round(pt[i >> 1] / 2) : null]));
+    Store.edit('baq', { g, n: Math.floor(nn / N0) * N + Math.floor(nn % N0 * a / g), pt: np, w: Math.max(1, Math.min(N, g > a ? Math.ceil(bW() / 2) : bW() * 2)), cs: 0, y: 0 }); redrawSheet();
+  },
+  bp(x) { Store.edit('baq', { n: Math.max(0, (bq().n || 0) + +x), cs: 0, y: 0 }); redrawSheet(); },
+});
+ICON.turn = '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M8 5.500A7 7 0 0 1 16 5.500M16 2.500v3h-3"/>';
+document.addEventListener('change', e => { const f = e.target.matches?.('[data-bqf]') && e.target.files[0]; if (f) bLoad(f); });
+document.addEventListener('visibilitychange', () => { if ($('rd')?.open) { if (document.hidden) { rdBump(); rdSave(); } else RD.last = Date.now(); } });
+addEventListener('pagehide', () => { if ($('rd')?.open) { rdBump(); rdSave(); } });
 
 /* ---------- الكتابة والصوت ---------- */
 const write = (bind, text) => { const [id, f] = bind.split('~'); Store.edit(id, { [f]: text }); };
