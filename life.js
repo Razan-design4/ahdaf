@@ -82,7 +82,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){compact
 function mergeCustom(){(S.custom||[]).forEach(c=>{TOPICS[c.id]={name:c.name,sec:'joy',icon:'star',kw:c.kw||[]}})}
 mergeCustom();
 // المساء: اختيارها هي لكل يوم، وإلا التطبيق يختار
-function morningOf(d){const m=SCHEDULE[d].m;const di=S.items&&S.items.find(i=>i.id===S.daily&&!itemDone(i));if(di&&m[0]===di.topic&&FOUNDATION.includes(di.topic))return FOUNDATION.filter(t=>t!==di.topic&&!['quran'].includes(t)).slice(0,2);return m}
+function morningOf(d){const m=SCHEDULE[d].m;const di=S.items&&dailyIt();if(di&&m[0]===di.topic&&FOUNDATION.includes(di.topic))return FOUNDATION.filter(t=>t!==di.topic&&!['quran'].includes(t)).slice(0,2);return m}
 function eveningOf(d){const c=(S.evening||{})[d];if(c&&TOPICS[c])return [c,'@joy'];return SCHEDULE[d].e}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 
@@ -222,23 +222,26 @@ function topicItems(topic){return S.items.filter(i=>i.topic===topic)}
 function qcmp(x,y){const kx=seriesKey(x.title)||x.title.replace(/\d+|[٠-٩]+/g,'').trim(),ky=seriesKey(y.title)||y.title.replace(/\d+|[٠-٩]+/g,'').trim();
   if(kx&&kx===ky)return (yearOf(x.title)-yearOf(y.title))||(epNum(x.title)-epNum(y.title))||(x.added-y.added);
   return (stageOf(x)-stageOf(y))||(x.level-y.level)||(x.added-y.added)}
+const LV_ANY=['raqaiq','podcast','season'];
+const lvOrder=(x,y)=>(x.level-y.level)||qcmp(x,y);
 function activeSeries(topic){
   const list=topicItems(topic).filter(i=>i.type==='series'&&!itemDone(i));
   let a=list.find(i=>i.active);
-  if(!a&&list.length){
-    // التطبيق يختار: أقل مستوى، بعدين الأقدم
-    list.sort(qcmp);
-    a=list[0];a.active=true;save();
-  }
-  return a||null;
+  if(a&&!lockedFor(a))return a;
+  const n=list.filter(i=>!lockedFor(i)).sort(lvOrder)[0]||null;
+  if(a||n){list.forEach(i=>i.active=i===n);save()}
+  return n;
 }
+// التعمق ينفتح بعد ما تخلص شي من مستوى ٢ وما يبقى تحته شي. المتوسط ينفتح بعد الأساسيات، وإذا بدأته ما ينقفل عليها
 function lockedFor(it){
-  if(it.type!=='series'||it.level<2||it.forceOpen||!FOUNDATION.includes(it.topic))return false;
-  const others=topicItems(it.topic).filter(i=>i!==it);
-  if(others.some(i=>i.level<it.level&&!itemDone(i)))return true;
-  if(it.level===3&&!others.some(i=>i.level<3&&itemDone(i)))return true;
-  return false;
+  const any=LV_ANY.includes(it.topic);
+  if(it.level<2||it.forceOpen||itemDone(it)||(!any&&!FOUNDATION.includes(it.topic)))return false;
+  if(it.level===2&&(any||itemProgress(it).dn>0))return false;
+  if(topicItems(it.topic).some(i=>i!==it&&i.level<it.level&&!itemDone(i)))return true;
+  return it.level===3&&!S.items.some(i=>i.level===2&&itemDone(i)&&(i.topic===it.topic||(any&&FOUNDATION.includes(i.topic))));
 }
+// السلسلة اليومية اختيارها هي، بس التعمق ينتظر دوره
+const dailyIt=()=>S.items.find(i=>i.id===S.daily&&!itemDone(i)&&!(i.level===3&&lockedFor(i)));
 function nextUnit(it){
   const vs=videosOf(it);
   const idx=vs.findIndex(v=>!v.done);if(idx<0)return null;
@@ -249,13 +252,13 @@ function pickFor(topics,preferShort){
   topics=topics.flatMap(t=>t==='@joy'?joyRotated():[t]);
   for(const tp of topics){
     const a=activeSeries(tp);
-    let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)).sort((x,y)=>(stageOf(x)-stageOf(y))||x.added-y.added);
+    let singles=topicItems(tp).filter(i=>i.type==='video'&&!itemDone(i)&&!lockedFor(i)).sort((x,y)=>(x.level-y.level)||(stageOf(x)-stageOf(y))||x.added-y.added);
     if(preferShort){const sh=singles.filter(i=>(i.video.duration||0)<=MORNING_SHORT||(i.video.partsDone||0)>0);if(sh.length)singles=sh}
     // بعد كل ٣ حلقات من السلسلة، يطلع لك مقطع مفرد من نفس الموضوع
     const started=singles.find(i=>(i.video.partsDone||0)>0);
     if(started)return nextUnit(started);
     const since=(S.since||{})[tp]||0;
-    if(a&&!lockedFor(a)){if(singles.length&&since>=SINGLE_EVERY)return nextUnit(singles[0]);return nextUnit(a)}
+    if(a){if(singles.length&&since>=SINGLE_EVERY)return nextUnit(singles[0]);return nextUnit(a)}
     if(singles.length)return nextUnit(singles[0]);
   }
   return null;
@@ -556,8 +559,8 @@ function itemRow(it,showActions){
 }
 function topicSheet(id){
   const t=TOPICS[id];const items=topicItems(id);const a=activeSeries(id);
-  const queue=items.filter(i=>i.type==='series'&&i!==a&&!itemDone(i)).sort(qcmp);
-  const singles=items.filter(i=>i.type==='video'&&!itemDone(i));
+  const queue=items.filter(i=>i.type==='series'&&i!==a&&!itemDone(i)).sort(lvOrder);
+  const singles=items.filter(i=>i.type==='video'&&!itemDone(i)).sort(lvOrder);const dp=!a&&!singles.some(i=>!lockedFor(i))&&(queue[0]||singles[0]);
   const done=items.filter(itemDone);
   let h=`<h1 style="font-size:26px">${t.name}</h1>`;
   if(!items.length)h+=`<div class="empty"><div class="big">ما فيه شي هنا</div><p>أضيفي قائمة تشغيل أو مقطع لهالموضوع، وأنا أحطه في مكانه.</p><button class="btn" data-go="add">${ic('plus')} أضيفي</button></div>`;
@@ -565,6 +568,7 @@ function topicSheet(id){
     <div class="title-lg">${esc(a.title)}</div><div class="muted small">${esc(a.channel)}</div>
     <div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${eta(a)}</div>
     <div class="row wrapf" style="margin-top:12px"><button class="btn ghost sm" data-item="${a.id}">التفاصيل</button></div></div>`}
+  if(dp)h+=levelAdvice(dp);
   if(queue.length)h+=`<h2>التالي <span class="small muted">(${N(queue.length)} بالانتظار)</span></h2><details><summary class="btn ghost sm">وريني الطابور</summary><div class="list" style="margin-top:10px">${queue.map(i=>itemRow(i)).join('')}</div></details>`;
   if(singles.length)h+=`<h2>مقاطع مفردة</h2><div class="list">${singles.map(i=>itemRow(i)).join('')}</div>`;
   const tf=(S.fawaid||[]).filter(f=>f.topic===id);
@@ -576,7 +580,7 @@ function itemSheet(itemId){
   const it=S.items.find(i=>i.id===itemId);if(!it)return;
   const p=itemProgress(it);const vs=videosOf(it);const lk=lockedFor(it);
   let h=`<span class="chip">${TOPICS[it.topic].name}</span><h1 style="font-size:23px;margin-top:8px">${esc(it.title)}</h1><p class="sub">${esc(it.channel||'')}</p>`;
-  if(lk)h+=`<div class="note">${ic('lock')} هذي أعمق شوي، تنفتح لك بعد ما تخلصين اللي قبلها في نفس الموضوع. <button class="btn ghost sm" style="margin-top:8px" data-force="${it.id}">أبي أبدأ فيها الحين</button></div>`;
+  if(lk)h+=`<div class="note">${ic('lock')} هذي أعمق شوي، تنفتح لك بعد ما تخلصين ${it.level===3?'مستوى ٢':'مستوى ١'}. <button class="btn ghost sm" style="margin-top:8px" data-force="${it.id}">أبي أبدأ فيها الحين</button></div>`;
   h+=`<div class="bar" style="margin-top:12px"><i style="width:${p.pct*100}%"></i></div><div class="tiny muted" style="margin-top:4px">${N(Math.round(p.pct*100))}٪ ${eta(it)?'، '+eta(it):''}</div>`;
   h+=`<label class="f">الموضوع</label><div class="pills">${Object.keys(TOPICS).map(k=>`<button class="pill ${k===it.topic?'on':''}" data-settopic="${it.id}|${k}">${TOPICS[k].name}</button>`).join('')}</div>`;
   h+=`<button class="pill" style="margin-top:8px" data-newtopic="${it.id}">${ic('plus')} موضوع جديد</button>`;
@@ -605,7 +609,7 @@ function viewWeek(){
   const order=[6,0,1,2,3,4,5];
   const nm=l=>l[0]==='@joy'?'منوع من مقاطعك':l[0]==='raqaiq'?'رقائق (مدارج السالكين)':TOPICS[l[0]].name+(l[0]==='asma'?'، بعدها التوحيد':'');
   return `<header class="top"><div><h1>الجدول</h1></div></header>
-  ${(()=>{const di=S.items.find(x=>x.id===S.daily&&!itemDone(x));return di?`<div class="list"><div class="li"><span class="dot gold">${ic('star')}</span><span class="grow"><div class="t">كل يوم</div><div class="s">${esc(di.title)}</div></span></div></div>`:''})()}
+  ${(()=>{const di=dailyIt();return di?`<div class="list"><div class="li"><span class="dot gold">${ic('star')}</span><span class="grow"><div class="t">كل يوم</div><div class="s">${esc(di.title)}</div></span></div></div>`:''})()}
   <div class="list">${order.map(i=>`<button class="li dayrow ${i===d?'today':''}" data-eve="${i}" aria-label="عدلي مساء ${DAYS[i]}">
     <span class="grow"><div class="row" style="gap:8px;margin-bottom:6px"><span class="daytag d${i} ${i===d?'on':''}">${DAYS[i]}</span>${i===d?'<span class="tiny" style="color:var(--gold);font-weight:600">اليوم</span>':''}</div>
     <div class="ln">${ic('sun')}<span>${nm(morningOf(i))}</span></div>
@@ -837,14 +841,13 @@ document.addEventListener('change',e=>{
   if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.items)throw 0;const pl=d.planner;delete d.planner;S=d;save();if(pl)Store.load(pl);render();toast('رجعت النسخة')}).catch(()=>toast('الملف مو صحيح'))}
 });
 function levelAdvice(it){
-  if(it.level<2||!FOUNDATION.includes(it.topic))return '';
-  const basics=topicItems(it.topic).filter(i=>i!==it&&i.level===1);
-  const q=encodeURIComponent(TOPICS[it.topic].name.split('،')[0]+' للمبتدئين');
-  if(basics.some(itemDone))return '';
-  if(basics.length)return `<div class="note small">${ic('lock')} هذي أعمق شوي، خليتها بعدين في الطابور. خلصي اللي عندك من المستوى ١ أول وتنفتح لك.</div>`;
-  if(it.level===2)return `<div class="note small">${ic('star')} هذي ${LEVELS[2]}. ما عندك أساسيات في ${TOPICS[it.topic].name} للحين، فأنصحك تبدين بقائمة للمبتدئين، وإذا حسيتي إنها مناسبة لك كملي فيها عادي. <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">دوري في يوتيوب</a></div>`;
-  return `<div class="note small">${ic('lock')} هذي أعمق شوي (${LEVELS[it.level]}) وما عندك أساسيات في ${TOPICS[it.topic].name} للحين. خليتها بعدين، وأنصحك تبدين بقائمة للمبتدئين. <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">دوري في يوتيوب</a></div>`;
+  if(it.level<2||(!FOUNDATION.includes(it.topic)&&!LV_ANY.includes(it.topic)))return '';
+  if(!lockedFor(it)){if(it.level===2&&FOUNDATION.includes(it.topic)&&!topicItems(it.topic).some(i=>i!==it&&i.level===1))return `<div class="note small">${ic('star')} هذي ${LEVELS[2]}، وما عندك أساسيات في ${TOPICS[it.topic].name} للحين. ${lvFind(it)}</div>`;return ''}
+  const low=topicItems(it.topic).filter(i=>i!==it&&i.level<it.level&&!itemDone(i));
+  if(low.length)return `<div class="note small">${ic('lock')} هذي أعمق، خليتها بعدين. خلصي اللي عندك من مستوى ${N(Math.min(...low.map(i=>i.level)))} أول.</div>`;
+  return `<div class="note small">${ic('lock')} هذي ${LEVELS[3]}، وتنفتح بعد ما تخلصين شي من مستوى ٢${LV_ANY.includes(it.topic)?' في التأسيس':' هنا'}. ${LV_ANY.includes(it.topic)?'':lvFind(it)}</div>`;
 }
+const lvFind=it=>`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(TOPICS[it.topic].name.split('،')[0]+(it.level===3&&topicItems(it.topic).some(i=>i.level===1&&itemDone(i))?' شرح ميسر':' للمبتدئين'))}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">دوري في يوتيوب</a>`;
 function confirmRow(it){
   return `<div class="card" style="margin:0;padding:14px" data-row><div class="t" style="font-weight:600">${esc(it.title)}</div>
    <div class="row wrapf" style="gap:6px;margin-top:6px"><span class="chip">${TOPICS[it.topic].name}</span><span class="chip gold">${LEVELS[it.level]}</span>${it.topic==='season'?`<span class="chip">${MONTHS[it.month||9]}</span>`:''}</div>
@@ -917,9 +920,10 @@ const plain=t=>String(t||'').replace(/[✓✨🤍🎉]/gu,'').trim();
 // الدرس الحالي لكل خانة: m الصباح، e المساء، d اليومية، f:<id> وقت الفراغ
 function slotUnit(key){
   const d=new Date().getDay();
-  if(key==='m')return pickFor(morningOf(d),true);
+  // إذا موضوع اليوم كله مقفل، نجيب درس من مستواها من موضوع ثاني بالتأسيس
+  if(key==='m'){const m=morningOf(d);return pickFor(m,true)||(m.some(t=>topicItems(t).some(i=>!itemDone(i)&&lockedFor(i)))?pickFor(FOUNDATION,true):null)}
   if(key==='e')return pickFor(eveningOf(d),false);
-  if(key==='d'){const di=S.items.find(i=>i.id===S.daily&&!itemDone(i));return di?nextUnit(di):null}
+  if(key==='d'){const di=dailyIt();return di?nextUnit(di):null}
   const it=S.items.find(i=>i.id===key.slice(2));return it&&!itemDone(it)?nextUnit(it):null;
 }
 function lessonInfo(key){
@@ -954,9 +958,9 @@ return {
   hook,lesson:lessonInfo,toggle:lessonToggle,clean:cleanInfo,projects:projectsSheet,
   do(ds,el){return handle(el||null,ds)},
   view:v=>noHead(({topics:viewTopics,add:viewAdd,week:viewWeek,settings:viewSettings})[v]()),
-  daily:()=>{const m=pickFor(morningOf(new Date().getDay()),true),di=S.items.find(i=>i.id===S.daily&&!itemDone(i)),t=td();return !!(t.done.includes('d')||(di&&!(m&&m.it===di)))},
+  daily:()=>{const m=pickFor(morningOf(new Date().getDay()),true),di=dailyIt(),t=td();return !!(t.done.includes('d')||(di&&!(m&&m.it===di)))},
   listen:()=>{const p=S.listenPick&&S.listenPick.d===DAYSTR()?S.listenPick.id:null;return S.items.filter(i=>i.topic==='listen'&&(!itemDone(i)||i.id===p)).map(i=>({id:i.id,name:i.nick||shortName(i.title),on:i.id===p}))},
-  series:()=>Object.keys(TOPICS).filter(t=>t!=='listen').map(t=>{const l=topicItems(t).filter(i=>i.type==='series'&&!itemDone(i)),a=l.find(i=>i.active)||l.sort(qcmp)[0];if(!a)return null;const p=itemProgress(a);return {id:a.id,topic:TOPICS[t].name,dn:p.epsDone,of:p.eps,pct:p.pct*100}}).filter(Boolean),
+  series:()=>Object.keys(TOPICS).filter(t=>t!=='listen').map(t=>{const l=topicItems(t).filter(i=>i.type==='series'&&!itemDone(i)&&!lockedFor(i)),a=l.find(i=>i.active)||l.sort(lvOrder)[0];if(!a)return null;const p=itemProgress(a);return {id:a.id,topic:TOPICS[t].name,dn:p.epsDone,of:p.eps,pct:p.pct*100}}).filter(Boolean),
   toReview:()=>S.items.filter(i=>!i.confirmed).length,
   fawaid:()=>(S.fawaid||[]).length,
   weekLearn:weekSummary,weekClean:cleanWeek,parts:partsHtml,chips:hackChips,
