@@ -670,7 +670,7 @@ function evAdd(k){const c=CL();c.ev=(c.ev||[]).filter(x=>x.at>Date.now()-60*864e
 function evDel(k){const c=CL();const a=c.ev||[];const today=new Date().toDateString();for(let i=a.length-1;i>=0;i--)if(a[i].k===k&&new Date(a[i].at).toDateString()===today){a.splice(i,1);break}}
 const evKind=k=>k.startsWith('fri:')?'fri':k.startsWith('small:')?'small':k;
 function sumTiles(from,to,title){const cnt={};(CL().ev||[]).filter(x=>x.at>=from&&x.at<to).forEach(x=>{const k=evKind(x.k);cnt[k]=(cnt[k]||0)+1});
-  const rows=[['step','خطوات الحملة'],['part','غرف أهلي'],['small','إذا عندك طاقة'],['fri','أماكن الجمعة'],['thu','تنظيف عادي'],['dish','الصحون'],['wash:me','غسيل ملابسي'],['wash:fam','غسيل أهلي'],['iron','الكوي']].filter(([k])=>cnt[k]);
+  const rows=[['step','خطوات الحملة'],['part','أجزاء نظفتيها'],['small','إذا عندك طاقة'],['fri','أماكن الجمعة'],['thu','تنظيف عادي'],['dish','الصحون'],['wash:me','غسيل ملابسي'],['wash:fam','غسيل أهلي'],['iron','الكوي']].filter(([k])=>cnt[k]);
   return `<div class="card" style="margin-top:14px"><span class="label">${ic('cal')} ${title}</span>${rows.length?`<div class="tiles">${rows.map(([k,t])=>`<div class="tile"><b>${N(cnt[k])}</b><span>${t}</span></div>`).join('')}</div>`:'<p style="margin:8px 0 0">بداية جديدة، ولا يهمك 🤍</p>'}</div>`}
 const GMONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function cleanWeek(){const now=new Date();const d=now.getDay();let h='';
@@ -696,7 +696,7 @@ function homeLine(){const st=nextStep();const c=CL();if(st&&st.t&&todaySteps().l
 function cleanProjSheet(id){const p=CLEAN_PROJECTS.find(x=>x.id===id);const c=CL();
   if(p.learn){openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">كل ما نظفتي جزء اكتبيه، وأحفظه لك. الأقدم يطلع فوق</p>${partsHtml(id)}`,'cproj:'+id);return}
   openSheet(`<h1 style="font-size:24px">${esc(p.name)}</h1><p class="sub">${p.steps.length?'اضغطي على أي خطوة تعلمينها أو ترجعينها':'لما توصفين لي المكان أقسمه لك خطوات'}</p>
-   ${p.steps.length?`<div class="list" style="margin-top:12px">${p.steps.map((t,i)=>{const on=!!c.done[cKey(p.id,i)];return `<button class="li" data-cstep="${p.id}|${i}" data-sheet="1"><span class="dot ${on?'gold':''}">${on?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px;${on?'opacity:.6':''}">${esc(t)}</div></span></button>`}).join('')}</div>`:''}`,'cproj:'+id)}
+   ${p.steps.length?`<div class="list" style="margin-top:12px">${p.steps.map((t,i)=>{const on=!!c.done[cKey(p.id,i)];return `<button class="li" data-cstep="${p.id}|${i}" data-sheet="1"><span class="dot ${on?'gold':''}">${on?ic('check'):N(i+1)}</span><span class="grow"><div class="t" style="font-size:15px;${on?'opacity:.6':''}">${esc(t)}</div></span></button>`}).join('')}</div>`:''}${p.free?partsHtml(id):''}`,'cproj:'+id)}
 
 const ROOMS=[{id:'myroom',name:'غرفتي',every:7},{id:'bath_up',name:'الحمام اللي فوق',every:7,fri:'الحمام اللي فوق'},{id:'bath_dn',name:'الحمام اللي تحت',every:7,fri:'الحمام اللي تحت'},{id:'salah',name:'الصالة اللي تحت',every:7,fri:'الصالة اللي تحت'},{id:'mqlt',name:'المقلط اللي تحت',every:7,fri:'المقلط اللي تحت'}];
 function roomLast(id){const c=CL();c.last=c.last||{};if(!c.last[id])c.last[id]=Date.now()-3*864e5;return c.last[id]}
@@ -709,7 +709,7 @@ function roomsHtml(){return `<h2>حالة البيت</h2><div class="list">${ROO
 function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date.now()-roomLast(id))/864e5);
   openSheet(`<h1 style="font-size:24px">${r.name}</h1><p class="sub">${d<1?'نظفتيها اليوم':'آخر تنظيف قبل '+N(d)+(d===1?' يوم':' أيام')}</p>
    <button class="btn block" style="margin-top:16px" data-croomdone="${id}">${ic('check')} نظفتها الحين</button>`)}
-const ENERGY=[{id:'kitchen',name:'المطبخ',t:'درج أو رف واحد من المطبخ'},{id:'hall',name:'الصالة اللي فوق',t:'نوع واحد على كيفك (بطانيات، شرابات، أدوات، منتجات…)'},{id:'mom',name:'غرفة أمي',learn:1},{id:'sister',name:'غرفة أختي',learn:1}];
+const ENERGY=[{id:'kitchen',name:'المطبخ',learn:1},{id:'hall',name:'الصالة اللي فوق',learn:1},{id:'mom',name:'غرفة أمي',learn:1},{id:'sister',name:'غرفة أختي',learn:1}];
 function parts(id){const c=CL();c.parts=c.parts||{};return c.parts[id]=c.parts[id]||[]}
 function agoTxt(ts){const d=Math.floor((Date.now()-ts)/864e5);return d<1?'اليوم':d===1?'أمس':'قبل '+N(d)+' أيام'}
 function partsHtml(id){const l=parts(id).slice().sort((a,b)=>a.at-b.at);const today=new Date().toDateString();
