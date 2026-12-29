@@ -910,7 +910,7 @@ ICON.up = '<path d="M4 16.500l5.500-5.500 3.500 3.500L20 7.500M14.500 7.500H20V1
 ICON.beads = '<circle cx="12" cy="3.800" r="1.600"/><circle cx="17" cy="5.800" r="1.600"/><circle cx="19" cy="10.500" r="1.600"/><circle cx="17" cy="15" r="1.600"/><circle cx="12" cy="17" r="1.600"/><circle cx="7" cy="15" r="1.600"/><circle cx="5" cy="10.500" r="1.600"/><circle cx="7" cy="5.800" r="1.600"/><path d="M12 18.600V22"/>';
 const ZW = { n: 'آخر الليل', r: 'قبل الشروق', a: 'طول اليوم', g: 'قبل الغروب' };
 /* الجاهز: [الاسم، أوقاته] */
-const ZREADY = [['الباقيات الصالحات', ['r', 'g']], ['دعاء ذي النون', ['r', 'g']], ['تاج الذكر', ['a']], ['الصلاة على النبي ﷺ', ['a']], ['الصلاة الإبراهيمية', ['a']], ['الحوقلة', ['a']], ['الاستغفار', ['n']]];
+const ZREADY = [['الباقيات الصالحات', ['r', 'g']], ['دعاء ذي النون', ['r', 'g']], ['تاج الذكر', ['a']], ['الصلاة على النبي ﷺ', ['a']], ['الحوقلة', ['a']], ['الاستغفار', ['n']]];
 /* أول مرة: القائمة جاهزة بترتيب قنوات الخاتم. تنكتب مرة وحدة بس، وبعدها كلها للتعديل */
 const zSeed = () => {
   if (Store.has('zikr')) return;
@@ -919,8 +919,18 @@ const zSeed = () => {
 };
 /* الثلث الأخير بين المغرب والفجر */
 const zNow = () => { const h = nowH(), at = prayAt(), rise = 2 * at[1] - at[3], last = at[0] - (at[0] + 24 - at[3]) / 3; return h >= last && h < at[0] ? 'n' : h >= at[0] && h < rise ? 'r' : h >= at[2] && h < at[3] ? 'g' : 'a'; };
-const zikrs = () => Object.entries(Store.get('zikr').items || {}).filter(([, x]) => x).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.o - b.o);
-const zGot = (id, k) => (day(k).zk || {})[id] || 0, zOn = (id, k) => zGot(id, k) > 0 || !!(day(k).zd || {})[id];
+const zikrs = () => Object.entries(Store.get('zikr').items || {}).filter(([, x], _, l) => x && !l.some(([i, y]) => y && i === x.into)).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.o - b.o);
+/* ذكر مدموج: into يعني عدده ينحسب مع هالذكر، وأيامه القديمة تبقى بمكانها */
+const zIn = id => [id, ...Object.entries(Store.get('zikr').items || {}).filter(([, x]) => x && x.into === id).map(([i]) => i)];
+const zGot = (id, k) => zIn(id).reduce((a, i) => a + ((day(k).zk || {})[i] || 0), 0), zOn = (id, k) => zGot(id, k) > 0 || zIn(id).some(i => (day(k).zd || {})[i]);
+const zPut = (id, v, was) => ({ zk: Object.fromEntries(zIn(id).map(i => [i, i === id ? v : 0])), ...(was ? {} : { zd: Object.fromEntries(zIn(id).map(i => [i, false])) }) });
+/* الإبراهيمية من الصلاة على النبي ﷺ: سطر واحد ورقم واحد وقناة وحدة، بدون تفصيل (طلبها: ما تبي تتعلق بالأرقام). مرة وحدة بس، ولو رجعت ضافتها لحالها تبقى */
+const zMerge = () => {
+  const z = Store.get('zikr'); if (!z.items || z.mg) return;
+  const l = zikrs(), to = l.find(x => /الصلاة على النبي/.test(x.n)), from = l.filter(x => x !== to && /الإبراهيمية|الابراهيمية/.test(x.n)), ch = {};
+  if (to && from.length) { const c = Object.entries(z.ch || {}), f = c.filter(([, id]) => from.some(x => x.id === id)); f.forEach(([i]) => ch[i] = null); if (f.length && !c.some(([, id]) => id === to.id)) ch[f[0][0]] = to.id; }
+  Store.edit('zikr', { mg: 1, ...(to && from.length ? { items: Object.fromEntries(from.map(x => [x.id, { into: to.id }])), ch } : {}) });
+};
 const z7 = k => Array.from({ length: 7 }, (_, i) => add(k, i - 6));
 /* التدرج: أعلى معدل أسبوع كامل (من الأيام اللي قالته فيها، ٣ أيام وأكثر) وزيادة عُشر. يوم قليل ما ينقصه، لأنه ياخذ أعلى أسبوع */
 const zNext = (id, k) => {
@@ -1038,15 +1048,15 @@ sheets.zikrEdit = (id, w0) => {
   <button class="btn main full">حفظ</button>${z ? `<button type="button" class="btn link" data-a="zdel|${id}">حذف</button>` : ''}</form>`;
 };
 const zInt = v => Math.min(999999, parseInt(String(v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, ''), 10) || 0);
-const zSet = (id, v) => { const k = cd(), was = zOn(id, k), dn = zMark(); dset(k, { zk: { [id]: Math.min(999999, v) }, ...(v ? {} : { zd: { [id]: false } }) }); if (S.sheet) redrawSheet(); if (!was && v) soon(() => { const c = document.querySelector('.zc'); if (c) burst(c); }); zLit(dn); };
+const zSet = (id, v) => { const k = cd(), was = zOn(id, k), dn = zMark(); dset(k, zPut(id, Math.min(999999, v), v)); if (S.sheet) redrawSheet(); if (!was && v) soon(() => { const c = document.querySelector('.zc'); if (c) burst(c); }); zLit(dn); };
 Object.assign(act, {
   /* العلامة من البطاقة: قلته وبس. شيلها ما يمسح العدد إلا مع تراجع */
   ztick(id) {
     if (lockT(id, cd(), zOn(id, cd()))) return lockSay(id, cd());
-    const k = cd(), g = zGot(id, k);
+    const k = cd(), g = zGot(id, k), was = Object.fromEntries(zIn(id).map(i => [i, (day(k).zk || {})[i] || 0]));
     if (!zOn(id, k)) { const dn = zMark(); dset(k, { zd: { [id]: true } }); return zLit(dn); }
-    dset(k, { zk: { [id]: 0 }, zd: { [id]: false } });
-    if (g) toast('انشالت العلامة والعدد', () => { dset(k, { zk: { [id]: g } }); render(); });
+    dset(k, zPut(id, 0));
+    if (g) toast('انشالت العلامة والعدد', () => { dset(k, { zk: was }); render(); });
   },
   zw(v) { S.zw = v; },
   zname(x) { const [nm, w] = ZREADY.find(r => r[0] === x), d = S.sheet.d; d.w = [...w]; $('sheet').querySelector('.err')?.remove(); redrawSheet(); $('z-t').value = nm; },
@@ -1267,5 +1277,5 @@ const boot = d => {
     if (first && d) { first = false; if (d.wnew && $('wnew')) $('wnew').value = d.wnew; if (d.sheet) try { openSheet(d.sheet.a); if (d.sheet.d) { S.sheet.d = d.sheet.d; redrawSheet(); } d.sheet.vals.forEach(([i, v]) => { if ($(i)) $(i).value = v; }); } catch (e) {} }
   });
 };
-boot(); zSeed(); Life.start(); render();
+boot(); zSeed(); zMerge(); Life.start(); render();
 }
