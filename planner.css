@@ -409,6 +409,12 @@ textarea{min-height:76px;padding:8px 12px}input:not([type=range]),select{min-hei
 .cz-q{position:relative;display:flex!important;flex-direction:row!important;align-items:center}.cz-q .i{position:absolute;inset-inline-start:12px;width:18px;height:18px;color:var(--mut)}.cz-q input{padding-inline-start:38px;border-radius:22px;width:100%}.cz-find{min-height:80dvh;align-content:start}
 @media(prefers-reduced-motion:reduce){.cz-am{animation:none}}
 .hab .ironi{width:26px;height:26px;color:var(--work)}.hab[aria-pressed=true] .ironi{opacity:.5}
+.habs.if4{grid-template-columns:repeat(4,1fr);gap:0}.if4 .hab{flex-direction:column;justify-content:center;gap:8px;min-height:72px}.if4 .ironi{width:28px;height:28px}
+.cz-dd p{margin:0 0 6px;text-align:center}.cz-dd>div{display:grid;grid-template-columns:repeat(7,1fr);margin-inline:-4px}.cz-dd button{display:grid;justify-items:center;gap:3px;min-height:52px;font-size:11px;color:var(--mut)}.cz-dd i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:12px}.cz-dd .i{width:14px;height:14px}.cz-dd [aria-pressed=true] i{background:var(--care);color:var(--bg)}
+.en4{flex-wrap:nowrap!important;gap:5px!important}.en4 .chip{flex:1 1 auto;padding:0 6px!important;font-size:12.5px!important;white-space:nowrap;justify-content:center}
+.lg .pt{display:flex;gap:8px;margin-top:10px}.lg .pt input{flex:1;min-width:0;font-size:16px}.lg .pt input::placeholder{font-size:13px}.lg .pt button,.lg .pto{color:var(--moon)}.lg .pt button{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r2);background:var(--card2)}
+.lg .pto{display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;margin-bottom:-8px}.lg .pto svg.i{width:14px;height:14px;transform:rotate(-90deg)}.lg .pto[aria-expanded=true] svg.i{transform:rotate(90deg)}
+.lg .ptl{display:grid}.lg .ptl button{display:flex;align-items:center;gap:8px;min-height:44px;text-align:start;font-size:14px}.lg .ptl span{flex:1;min-width:0}.lg .ptl small{font-size:12px;color:var(--mut)}.lg .ptl svg.i{width:15px;height:15px;color:var(--moon)}
 /* أذكاري */
 .card.zk .top{margin-bottom:0}.card.zk .top .ib{margin-inline-end:-10px}
 .card.zk .seg{margin-bottom:4px}.card.zk .seg button{font-size:12px;padding-inline:2px;white-space:nowrap}

@@ -712,9 +712,12 @@ function roomSheet(id){const r=ROOMS.find(x=>x.id===id);const d=Math.floor((Date
 const ENERGY=[{id:'kitchen',name:'المطبخ',learn:1},{id:'hall',name:'الصالة اللي فوق',learn:1},{id:'mom',name:'غرفة أمي',learn:1},{id:'sister',name:'غرفة أختي',learn:1}];
 function parts(id){const c=CL();c.parts=c.parts||{};return c.parts[id]=c.parts[id]||[]}
 function agoTxt(ts){const d=Math.floor((Date.now()-ts)/864e5);return d<1?'اليوم':d===1?'أمس':'قبل '+N(d)+' أيام'}
-function partsHtml(id){const l=parts(id).slice().sort((a,b)=>a.at-b.at);const today=new Date().toDateString();
-  return (l.length?`<div class="list" style="margin-top:10px">${l.map(x=>{const on=new Date(x.at).toDateString()===today;return `<button class="li" data-cpart="${id}|${esc(x.t)}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('sparkle')}</span><span class="grow"><div class="t">${esc(x.t)}</div><div class="s">آخر تنظيف: ${agoTxt(x.at)}</div></span></button>`}).join('')}</div>`:'')+
-  `<div class="row" style="gap:8px;margin-top:10px"><input type="text" dir="rtl" placeholder="وش نظفتي؟ مثلاً: الدولاب" style="flex:1;margin:0"><button class="btn sm" data-cpadd="${id}">${ic('plus')} احفظي</button></div>`}
+let ptOpen='';
+// الأماكن المحفوظة تنطوي بسطر واحد عشان ما تزحم، والضغط على الاسم يعني نظفته اليوم
+function partsHtml(id){const l=parts(id).slice().sort((a,b)=>a.at-b.at),today=new Date().toDateString(),op=ptOpen===id,c=l.length;
+  return `<div class="pt"><input type="text" dir="rtl" placeholder="وش نظفتي؟" aria-label="وش نظفتي؟"><button data-cpadd="${id}" aria-label="احفظي">${ic('check')}</button></div>`+
+  (c?`<button class="pto" data-cpopen="${id}" aria-expanded="${op}">${c===1?'مكان واحد محفوظ':c===2?'مكانين محفوظة':N(c)+(c<11?' أماكن محفوظة':' مكان محفوظ')}${ic('chev')}</button>`:'')+
+  (c&&op?`<div class="ptl">${l.map(x=>{const on=new Date(x.at).toDateString()===today;return `<button data-cpart="${id}|${esc(x.t)}" aria-pressed="${on}"><span>${esc(x.t)}</span>${on?ic('check'):''}<small>${agoTxt(x.at)}</small></button>`}).join('')}</div>`:'')}
 function energyHtml(){const c=CL();const pk=c.day.pick;const e=ENERGY.find(x=>x.id===pk);
   let h=`<h2>إذا عندك طاقة</h2><p class="small muted" style="margin:-4px 4px 8px">اختاري المكان اللي لك خلق فيه، اختياري</p><div class="pills">${ENERGY.map(x=>`<button class="pill ${x.id===pk?'on':''}" data-cpick="${x.id}" aria-pressed="${x.id===pk}">${x.name}</button>`).join('')}</div>`;
   if(e&&!e.learn){const id='small:'+e.id;const on=c.day.ticks.includes(id);h+=`<div class="list" style="margin-top:10px"><button class="li" data-ctick="${id}" aria-pressed="${on}"><span class="dot ${on?'gold':''}">${on?ic('check'):ic('plus')}</span><span class="grow"><div class="t" style="${on?'text-decoration:line-through;opacity:.6':''}">${esc(e.t)}</div></span></button></div>`+hackChips(e.name+' '+e.t)}
@@ -763,6 +766,7 @@ function cleanClick(b,ds){
   if(ds.cpick){const c=CL();c.day.pick=c.day.pick===ds.cpick?null:ds.cpick;save();render();return true}
   if(ds.cpadd){const id=ds.cpadd;const el=b.parentElement.querySelector('input');const t=(el&&el.value||'').trim();if(!t){toast('اكتبي وش نظفتي');return true}
     const l=parts(id);const x=l.find(p=>p.t===t);if(x)x.at=Date.now();else l.push({t,at:Date.now()});evAdd('part');const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);toast('انحفظ ✓');return true}
+  if(ds.cpopen){ptOpen=ptOpen===ds.cpopen?'':ds.cpopen;const inSheet=!!b.closest('.sheet');render();if(inSheet)cleanProjSheet(ds.cpopen);return true}
   if(ds.cpart){const [id,t]=ds.cpart.split('|');const x=parts(id).find(p=>p.t===t);if(x){if(new Date(x.at).toDateString()===new Date().toDateString()){x.at=x.prev||x.at;delete x.prev;evDel('part')}else{x.prev=x.at;x.at=Date.now();evAdd('part');toast('أحسنتِ ✓')}}
     const inSheet=!!b.closest('.sheet');save();render();if(inSheet)cleanProjSheet(id);return true}
   if('cmore' in ds){const c=CL();c.day.extra=(c.day.extra||0)+1;save();render();return true}
