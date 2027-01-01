@@ -1,5 +1,5 @@
-const C='ahdaf-v24';
-const ASSETS=['./','index.html','planner.css?v=24','store.js?v=24','life.js?v=24','planner.js?v=24','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-180.png','icons/icon.svg'];
+const C='ahdaf-v25';
+const ASSETS=['./','index.html','planner.css?v=25','store.js?v=25','life.js?v=25','planner.js?v=25','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-180.png','icons/icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

@@ -111,7 +111,7 @@ const saved = () => (set().goal?.start || 0) + Store.list('m-').reduce((a, m) =>
 const workTasks = () => Object.entries(Store.get('work').items || {}).filter(([, t]) => t).map(([id, t]) => ({ id, ...t })).sort((a, b) => a.o - b.o);
 
 /* ---------- حالة الشاشة ---------- */
-const VIEWS = { today: 'اليوم', deen: 'ديني', learn: 'طلب العلم', health: 'صحتي', care: 'العناية', work: 'شغلي', money: 'فلوسي', journal: 'يومياتي', goals: 'أهدافي', clean: 'تنظيف البيت', rewards: 'المكافآت', review: 'المراجعة' };
+const VIEWS = { today: 'اليوم', deen: 'ديني', learn: 'طلب العلم', health: 'صحتي', care: 'العناية', work: 'شغلي', money: 'فلوسي', goals: 'أهدافي', clean: 'تنظيف البيت', rewards: 'المكافآت', review: 'المراجعة' };
 const S = { v: 'today', day: null, month: null, rv: 'week', rk: null, sheet: null, mic: null, micMsg: '', live: '' };
 const cd = () => S.day || today();
 const cm = () => S.month || today().slice(0, 7);
@@ -228,11 +228,6 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
     ${Object.keys(cats).length ? `<section class="card"><div class="top"><h2>وين راحت؟</h2></div>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, a]) => `<div class="kv"><span>${E(c)}</span>${bar(a / out * 100, 'money')}<b class="num">${n(a, 2)}</b></div>`).join('')}</section>` : ''}
     <section class="card"><div class="top"><h2>حركات الشهر</h2></div>${list.map(t => `<button class="tx" data-k="${t.id}" data-a="sheet|tx|${t.id}|${mk}"><span><span>${E(t.note || t.c || { in: 'دخل', out: 'مصروف', save: 'ادخار' }[t.ty])}</span><br><span class="mut sm">${{ in: 'دخل', out: 'مصروف', save: 'ادخار' }[t.ty]}، ${fmt(t.date, { day: 'numeric', month: 'long' })}</span></span><b class="num"${t.ty === 'out' ? '' : ' style="color:var(--money)"'}>${money(t.a)}</b></button>`).join('') || '<p class="empty">ما سجلتي شي هالشهر.</p>'}</section></div>`;
   },
-  journal() {
-    const k = cd(), d = day(k), id = 'd-' + k;
-    return head('يومياتي', dayName(), backToday()) + strip() + `<div class="stack two"><section class="card"><div class="top"><h2>مزاجي</h2></div><div class="moods">${MOODS.map((m, i) => `<button data-a="mood|${i}" aria-pressed="${d.mood === i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9.500v.6M15 9.500v.6" stroke-width="2.300"/><path d="${m[1]}"/></svg>${m[0]}</button>`).join('')}</div></section>
-    <section class="card"><div class="top"><h2>خطة بكرة</h2>${micBtn(id + '~plan')}</div>${area(id + '~plan', d.plan, 'كل سطر مهمة، وبكرة تلقينها جاهزة', 'خطة بكرة')}</section></div>`;
-  },
   goals() {
     const gs = goals(), st = set();
     return head('أهدافي', 'لسنة ٢٠٢٧', `<button class="ib" data-a="sheet|onoff" aria-label="تشغيل الأقسام والأهداف وإيقافها">${I('gear')}</button>`) + segGoals() + `<div class="stack two"><button class="card span walk" data-a="sheet|year"><span><span class="mut">عنوان سنتي</span><h2 style="color:var(--moon)">${st.year ? E(st.year) : 'اختاري عنوان لسنتك'}</h2></span></button>
@@ -251,7 +246,6 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
     const avg = (f, l = ls) => l.length ? l.reduce((a, k) => a + f(k), 0) / l.length : 0;
     const sl = ls.filter(k => day(k).sleep), tk = past.reduce((a, k) => a + tasksOf(day(k)).filter(x => x.d && x.t).length, 0), ws = past.filter(k => waterF(day(k)) >= 1).length;
     const allTx = [...new Set(ks.map(k => k.slice(0, 7)))].flatMap(txs).filter(x => x.date >= from && x.date <= ks[len - 1]);
-    const moods = MOODS.map((m, i) => [m[0], ls.filter(k => day(k).mood === i).length]).filter(m => m[1]);
     const hs = all.filter(h => !h.pray && (!h.from || h.from <= ks[len - 1]) && (!h.off || h.off > from)), pr = all.filter(h => h.pray && (!h.off || h.off > from));
     const c = h => `--c:var(--${h.sec === 'life' ? 'moon' : h.sec})`, prs = k => pr.filter(h => (day(k).h || {})[h.id]).length;
     const title = wk ? `${fmt(from, { day: 'numeric', month: 'long' })} إلى ${fmt(ks[6], { day: 'numeric', month: 'long' })}` : fmt(from, { month: 'long', year: 'numeric' });
@@ -264,7 +258,7 @@ ${dueNow(k).replace('{{TASKS}}', () => fresh.length || shown.length ? `<section 
     <div class="stack two"><section class="card span">${cal}</section>
     <div class="tiles span"${secOn('health') ? '' : ' style="grid-template-columns:repeat(3,minmax(0,1fr))"'}><div class="tile"><span>متوسط الإنجاز</span><b class="num">${pct(avg(k => score(k, all)) * 100)}</b></div><div class="tile"><span>مهام خلصتيها</span><b class="num">${n(tk)}</b></div>${secOn('health') ? `<div class="tile"><span>متوسط النوم</span><b class="num">${sl.length ? n(avg(k => day(k).sleep, sl)) + ' ساعة' : '—'}</b></div>` : ''}<div class="tile"><span>النقاط</span><b class="num">${n(past.reduce((a, k) => a + dayPoints(day(k)), 0))}</b></div></div>
     <section class="card"><div class="top"><h2>خطواتي اليومية</h2></div>${table}</section>
-    <section class="card"><div class="top"><h2>${secOn('money') ? 'مزاجي وفلوسي' : 'مزاجي'}</h2></div><p>${moods.length ? moods.map(m => m[0] + ' ' + n(m[1])).join('، ') : '<span class="mut">ما سجلتي مزاجك هالفترة.</span>'}</p>${secOn('money') ? `<p class="note">صرفتي ${money(sum(allTx, 'out'))} وادخرتي ${money(sum(allTx, 'save'))}.</p>` : ''}</section>${secOn('deen') ? zReview(ks) : ''}${lifeReview(ks)}</div>`;
+    ${secOn('money') ? `<section class="card"><div class="top"><h2>فلوسي</h2></div><p>صرفتي ${money(sum(allTx, 'out'))} وادخرتي ${money(sum(allTx, 'save'))}.</p></section>` : ''}${secOn('deen') ? zReview(ks) : ''}${lifeReview(ks)}</div>`;
   },
 };
 
@@ -1234,7 +1228,7 @@ const Mic = (() => {
 })();
 
 /* ---------- الرسم والأحداث ---------- */
-const TABS = [['today', 'today', 'اليوم'], ['deen', 'grid', 'أقسامي'], ['journal', 'journal', 'يومياتي'], ['goals', 'goals', 'أهدافي'], ['review', 'review', 'المراجعة']];
+const TABS = [['today', 'today', 'اليوم'], ['deen', 'grid', 'أقسامي'], ['goals', 'goals', 'أهدافي'], ['review', 'review', 'المراجعة']];
 const tabOf = v => ['deen', 'learn', 'health', 'care', 'work', 'money'].includes(v) ? 'deen' : ['clean', 'rewards'].includes(v) ? 'goals' : v;
 let booted = false;
 const render = () => {
